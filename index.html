@@ -32,7 +32,10 @@
   label.opt:has(input:checked) { background:var(--teal-bg); border-color:var(--teal); }
   #children { display:grid; gap:10px; }
   label.opt input { margin-top:4px; width:18px; height:18px; flex-shrink:0; accent-color:var(--teal); }
-  input[type=date], textarea { font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; width:100%; background:#fff; }
+  input[type=date], input[type=text], textarea { font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; width:100%; background:#fff; }
+  .child-entry { display:grid; gap:10px; padding:14px 0; border-bottom:1px solid var(--line); }
+  .child-entry label { font-size:14px; }
+  .mode-switch { color:var(--teal); font-size:14px; text-align:center; }
   button { font:inherit; font-size:16px; font-weight:700; min-height:52px; padding:12px 16px; border:none; border-radius:14px; background:#F5B83D; color:#263C35; cursor:pointer; }
   button:disabled { opacity:.5; }
   .note { font-size:13px; color:var(--muted); line-height:1.6; }
@@ -50,6 +53,7 @@
   <p>แจ้งเปลี่ยนแปลงรถบัส</p>
 </header>
 <main>
+  <a id="modeSwitch" class="mode-switch" href="?mode=manual">名前を毎回入力する · แบบกรอกชื่อเองทุกครั้ง</a>
   <div id="loading" class="note" role="status" aria-live="polite">読み込み中… · กำลังโหลด…</div>
 
   <!-- Not linked yet -->
@@ -69,10 +73,20 @@
   <!-- Form -->
   <form id="form" class="hidden" novalidate>
     <p class="welcome">お子さま・日付・変更内容を選んでください。<br>เลือกเด็ก วันที่ และรายการเปลี่ยนแปลง</p>
-    <div class="card">
+    <div id="linkedChildrenCard" class="card">
       <div class="q">お子さま · เด็ก</div>
       <div id="children"></div>
       <div id="e-child" class="err hidden">お子さまを選択 · เลือกเด็ก</div>
+    </div>
+
+    <div id="manualFields" class="card hidden">
+      <div class="q">お名前を入力 · กรอกชื่อทุกครั้ง</div>
+      <p class="warn">テスト中は架空の情報のみ入力してください。<br>ช่วงทดลองใช้ข้อมูลสมมติเท่านั้น<br>送信後はスタッフの確認待ちです。乗車名簿は自動変更されません。<br>ส่งแล้วจะรอเจ้าหน้าที่ตรวจสอบ ยังไม่เปลี่ยนรายชื่อรถอัตโนมัติ</p>
+      <label for="parentName">保護者名 · ชื่อผู้ปกครอง</label>
+      <input id="parentName" type="text" maxlength="100" autocomplete="off">
+      <div id="manualChildren"></div>
+      <button id="addChild" class="secondary" type="button">＋ お子さまを追加 · เพิ่มเด็กอีกคน</button>
+      <div id="e-manual" class="err hidden">保護者名・お子さまの氏名・園舎・クラスを入力してください。<br>กรอกชื่อผู้ปกครอง ชื่อเด็ก สาขา และห้องให้ครบ</div>
     </div>
 
     <div class="card">
@@ -119,10 +133,45 @@
     to16: '帰り 14:00→16:00', to14: '帰り 16:00→14:00', undo_am: '朝便キャンセルの取り消し', undo_pm: '帰り便キャンセルの取り消し'
   };
   const TRIP_LABEL = { am: '朝便', pm: '帰り便' };
+  // LIFF may initially carry the deep-link query inside liff.state.
+  const urlParams = new URLSearchParams(location.search);
+  const liffState = urlParams.get('liff.state') || '';
+  const manualMode = urlParams.get('mode') === 'manual' || new URLSearchParams(liffState.split('?')[1] || liffState).get('mode') === 'manual';
   const $ = (id) => document.getElementById(id);
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
   let state = { children: [], schoolPhone: '' };
+
+  function addManualChild() {
+    const list = $('manualChildren');
+    if (list.children.length >= 5) return;
+    const entry = document.createElement('div');
+    entry.className = 'child-entry';
+    const title = document.createElement('strong');
+    title.textContent = 'お子さま · เด็ก';
+    entry.appendChild(title);
+    [['name', 'お子さまの氏名 · ชื่อ–นามสกุลเด็ก', 100], ['branch', '園舎 · สาขา', 50], ['cls', 'クラス · ห้องเรียน', 50]].forEach(([field, text, max]) => {
+      const label = document.createElement('label');
+      label.textContent = text;
+      const input = document.createElement('input');
+      input.type = 'text'; input.dataset.field = field; input.maxLength = max; input.autocomplete = 'off';
+      label.appendChild(input); entry.appendChild(label);
+    });
+    if (list.children.length) {
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.className = 'secondary'; remove.textContent = '削除 · ลบเด็กคนนี้';
+      remove.addEventListener('click', () => { entry.remove(); $('addChild').disabled = false; });
+      entry.appendChild(remove);
+    }
+    list.appendChild(entry);
+    $('addChild').disabled = list.children.length >= 5;
+  }
+
+  function manualChildren() {
+    return [...$('manualChildren').children].map(entry => Object.fromEntries(
+      [...entry.querySelectorAll('input')].map(input => [input.dataset.field, input.value.trim()])
+    ));
+  }
 
   async function call(payload) {
     // text/plain avoids a CORS preflight to Apps Script
@@ -138,6 +187,8 @@
   }
 
   function renderForm(data) {
+    show('linkedChildrenCard', !manualMode);
+    show('manualFields', manualMode);
     state.children = data.children;
     state.schoolPhone = data.schoolPhone;
     $('children').innerHTML = '';
@@ -156,7 +207,7 @@
       label.append(box, span);
       $('children').appendChild(label);
     });
-    $('date').min = data.today;
+    $('date').min = data.testModeDate && data.testModeDate < data.today ? data.testModeDate : data.today;
     $('date').value = data.today;
     $('cutoffNote').textContent = '当日の締切：朝便 ' + data.cutoffMorning + '／帰り便 ' + data.cutoffAfternoon + '（締切後はお電話ください）· ปิดรับของวันนั้น: เช้า ' + data.cutoffMorning + ' / กลับ ' + data.cutoffAfternoon;
     show('form', true);
@@ -172,20 +223,26 @@
 
   async function onSubmit(ev) {
     ev.preventDefault();
-    ['e-child', 'e-date', 'e-type', 'e-submit'].forEach((id) => show(id, false));
+    ['e-child', 'e-manual', 'e-date', 'e-type', 'e-submit'].forEach((id) => show(id, false));
     const studentIds = [...document.querySelectorAll('input[name=child]:checked')].map((x) => x.value);
     const date = $('date').value;
     const typeEl = document.querySelector('input[name=type]:checked');
     let ok = true;
-    if (!studentIds.length) { show('e-child', true); ok = false; }
-    if (!date) { show('e-date', true); ok = false; }
+    const typedChildren = manualMode ? manualChildren() : [];
+    if (manualMode) {
+      if (!$('parentName').value.trim() || !typedChildren.length || typedChildren.some(c => !c.name || !c.branch || !c.cls)) { show('e-manual', true); ok = false; }
+    } else if (!studentIds.length) { show('e-child', true); ok = false; }
+    if (!date || !$('date').checkValidity()) { show('e-date', true); ok = false; }
     if (!typeEl) { show('e-type', true); ok = false; }
     if (!ok) return;
 
     $('submit').disabled = true;
     try {
-      const r = await call({ action: 'submit', idToken: liff.getIDToken(), studentIds, date, type: typeEl.value, note: $('note').value });
-      const names = state.children.filter((c) => studentIds.includes(c.id)).map((c) => c.name).join('、');
+      const payload = { action: manualMode ? 'submit_manual' : 'submit', idToken: liff.getIDToken(), date, type: typeEl.value, note: $('note').value };
+      if (manualMode) { payload.parentName = $('parentName').value.trim(); payload.children = typedChildren; }
+      else { payload.studentIds = studentIds; }
+      const r = await call(payload);
+      const names = manualMode ? typedChildren.map(c => c.name).join('、') : state.children.filter((c) => studentIds.includes(c.id)).map((c) => c.name).join('、');
       if (!r.ok) {
         if (r.error === 'past_cutoff' || r.error === 'no_bus_day') {
           const msg = r.error === 'past_cutoff'
@@ -196,19 +253,14 @@
         }
         throw new Error(r.error || 'error');
       }
-      const acceptedText = r.accepted.map((t) => TRIP_LABEL[t]).join('・');
-      let html = '<strong>確定しました · ยืนยันแล้ว</strong><br>' + escapeHtml(names) + '<br>' + escapeHtml(date) + '　' + TYPE_LABEL[typeEl.value] + '<br>受付番号：' + escapeHtml(r.requestId);
+      let html = (manualMode ? '<strong>受付しました・確認待ち · รับเรื่องแล้ว รอตรวจสอบ</strong><br>スタッフの確認後に変更されます。<br>ยังไม่เปลี่ยนรายชื่อรถจนกว่าเจ้าหน้าที่จะตรวจสอบ<br>' : '<strong>確定しました · ยืนยันแล้ว</strong><br>') + escapeHtml(names) + '<br>' + escapeHtml(date) + '　' + TYPE_LABEL[typeEl.value] + '<br>受付番号：' + escapeHtml(r.requestId);
       if (r.rejected && r.rejected.length) {
         html += '<br><br>※' + r.rejected.map((t) => TRIP_LABEL[t]).join('・') + 'は締切を過ぎているため受付できませんでした。必要な場合はお電話ください。<br>※' + 'เที่ยวที่เลยเวลาปิดรับไม่ได้บันทึก หากจำเป็นโปรดโทร';
       }
+      html += r.notification === 'accepted'
+        ? '<br><br>LINE通知を送信しました。届かない場合も、この受付番号をお控えください。<br>ส่งคำขอแจ้งเตือน LINE แล้ว หากไม่ได้รับ โปรดเก็บเลขคำขอนี้ไว้'
+        : '<br><br>保存済みですが、LINE通知を送信できませんでした。再送信せず、受付番号をお控えください。<br>บันทึกแล้ว แต่ส่งแจ้งเตือน LINE ไม่สำเร็จ ไม่ต้องส่งคำขอซ้ำ โปรดเก็บเลขคำขอนี้ไว้';
       showResult(html, 'ok');
-
-      // Optional: post a summary into the chat so staff can see it in LINE as well.
-      if (liff.isInClient()) {
-        try {
-          await liff.sendMessages([{ type: 'text', text: '【バス変更】' + names + ' ' + date + ' ' + TYPE_LABEL[typeEl.value] + '（' + acceptedText + '）受付番号 ' + r.requestId }]);
-        } catch (e) { console.warn('sendMessages failed', e); }
-      }
     } catch (e) {
       $('e-submit').textContent = '送信できませんでした。もう一度お試しいただくか、お電話ください。· ส่งไม่สำเร็จ โปรดลองใหม่หรือโทร';
       show('e-submit', true);
@@ -223,10 +275,10 @@
     try {
       await liff.init({ liffId: LIFF_ID });
       if (!liff.isLoggedIn()) { liff.login(); return; }
-      const data = await call({ action: 'init', idToken: liff.getIDToken() });
+      const data = await call({ action: manualMode ? 'init_manual' : 'init', idToken: liff.getIDToken() });
       show('loading', false);
       if (!data.ok) throw new Error(data.error);
-      if (!data.linked) {
+      if (!manualMode && !data.linked) {
         telLink($('telNotLinked'), data.schoolPhone);
         show('contactFallback', !data.schoolPhone);
         show('notLinked', true);
@@ -240,6 +292,13 @@
     }
   }
   $('form').addEventListener('submit', onSubmit);
+  if (manualMode) {
+    $('modeSwitch').href = location.pathname;
+    $('modeSwitch').textContent = 'LINE連携で選択する · กลับแบบผูก LINE';
+    document.querySelector('.welcome').textContent = '保護者名・お子さまの情報を毎回入力してください。 · กรอกชื่อผู้ปกครองและข้อมูลเด็กใหม่ทุกครั้ง';
+    addManualChild();
+  }
+  $('addChild').addEventListener('click', addManualChild);
   $('recheck').addEventListener('click', async () => {
     $('recheck').disabled = true;
     try { await main(); } finally { $('recheck').disabled = false; }
