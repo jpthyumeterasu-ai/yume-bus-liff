@@ -241,7 +241,9 @@
     });
     $('date').min = data.testModeDate && data.testModeDate < data.today ? data.testModeDate : data.today;
     $('date').value = data.today;
-    $('cutoffNote').textContent = '当日の締切：朝便 ' + data.cutoffMorning + '／帰り便 ' + data.cutoffAfternoon + '（締切後はお電話ください）· ปิดรับของวันนั้น: เช้า ' + data.cutoffMorning + ' / กลับ ' + data.cutoffAfternoon;
+    $('cutoffNote').textContent = data.testIgnoreCutoff
+      ? 'テスト中：締切時刻の制限はありません。架空の情報のみ入力してください。· ช่วงทดสอบ ส่งได้ทุกเวลา กรุณาใช้ข้อมูลสมมติเท่านั้น'
+      : '当日の締切：朝便 ' + data.cutoffMorning + '／帰り便 ' + data.cutoffAfternoon + '（締切後はお電話ください）· ปิดรับของวันนั้น: เช้า ' + data.cutoffMorning + ' / กลับ ' + data.cutoffAfternoon;
     show('form', true);
   }
 
