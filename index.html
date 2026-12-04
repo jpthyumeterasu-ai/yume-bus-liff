@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yume Bus 変更連絡</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root { --teal:#0F6E56; --teal-bg:#E1F5EE; --ink:#2C2C2A; --muted:#5F5E5A; --line:#D3D1C7; --warn-bg:#FAEEDA; --warn:#633806; --err:#A32D2D; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Noto Sans Thai", sans-serif; color:var(--ink); background:#F6F6F3; }
+  header { background:var(--teal); color:#fff; padding:16px 18px; }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:2px 0 0; font-size:13px; opacity:.9; }
+  main { padding:16px; display:flex; flex-direction:column; gap:14px; }
+  .card { background:#fff; border:1px solid #E5E3DC; border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .q { font-size:15px; font-weight:600; }
+  .sub { display:block; font-size:12px; color:var(--muted); font-weight:400; }
+  label.opt { display:flex; gap:10px; align-items:flex-start; font-size:15px; min-height:40px; }
+  label.opt input { margin-top:4px; width:18px; height:18px; }
+  input[type=date], textarea { font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; width:100%; background:#fff; }
+  button { font:inherit; font-size:16px; font-weight:600; min-height:50px; border:none; border-radius:10px; background:var(--teal); color:#fff; }
+  button:disabled { opacity:.5; }
+  .note { font-size:13px; color:var(--muted); line-height:1.6; }
+  .err { color:var(--err); font-size:14px; }
+  .warn { background:var(--warn-bg); color:var(--warn); border-radius:10px; padding:12px; font-size:14px; line-height:1.6; }
+  .ok { background:var(--teal-bg); color:#085041; border-radius:10px; padding:12px; font-size:14px; line-height:1.6; }
+  .hidden { display:none !important; }
+  a.tel { color:var(--teal); font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>バス変更連絡</h1>
+  <p>แจ้งเปลี่ยนแปลงรถบัส</p>
+</header>
+<main>
+  <div id="loading" class="note">読み込み中… · กำลังโหลด…</div>
+
+  <!-- Not linked yet -->
+  <div id="notLinked" class="card hidden">
+    <div class="q">ご登録の確認中です<span class="sub">กำลังตรวจสอบการลงทะเบียน</span></div>
+    <p class="note">このLINEアカウントはまだお子さまと紐づいていません。スタッフが確認後、ご利用いただけます。お急ぎの場合はお電話ください。<br>บัญชี LINE นี้ยังไม่ได้ผูกกับข้อมูลเด็ก เจ้าหน้าที่จะตรวจสอบให้ หากเร่งด่วนโปรดโทรหาโรงเรียน</p>
+    <a id="telNotLinked" class="tel" href="#"></a>
+  </div>
+
+  <!-- Form -->
+  <form id="form" class="hidden" novalidate>
+    <div class="card">
+      <div class="q">お子さま · เด็ก</div>
+      <div id="children"></div>
+      <div id="e-child" class="err hidden">お子さまを選択 · เลือกเด็ก</div>
+    </div>
+
+    <div class="card">
+      <label class="q" for="date">日付 · วันที่</label>
+      <input id="date" type="date" required>
+      <div id="e-date" class="err hidden">日付を選択 · เลือกวันที่</div>
+    </div>
+
+    <div class="card">
+      <div class="q">変更内容 · รายการเปลี่ยนแปลง</div>
+      <label class="opt"><input type="radio" name="type" value="cancel_am"><span>朝便キャンセル<span class="sub">ยกเลิกเที่ยวเช้า</span></span></label>
+      <label class="opt"><input type="radio" name="type" value="cancel_pm"><span>帰り便キャンセル（お迎え）<span class="sub">ยกเลิกเที่ยวกลับ (มารับเอง)</span></span></label>
+      <label class="opt"><input type="radio" name="type" value="cancel_both"><span>朝・帰り両方キャンセル<span class="sub">ยกเลิกทั้งไปและกลับ</span></span></label>
+      <label class="opt"><input type="radio" name="type" value="to16"><span>帰り 14:00 → 16:00<span class="sub">ย้ายรอบกลับเป็น 16:00</span></span></label>
+      <label class="opt"><input type="radio" name="type" value="to14"><span>帰り 16:00 → 14:00<span class="sub">ย้ายรอบกลับเป็น 14:00</span></span></label>
+      <label class="opt"><input type="radio" name="type" value="undo_am"><span>朝便キャンセルの取り消し<span class="sub">ยกเลิกคำขอเดิม กลับมานั่งเที่ยวเช้า</span></span></label>
+      <label class="opt"><input type="radio" name="type" value="undo_pm"><span>帰り便キャンセルの取り消し<span class="sub">ยกเลิกคำขอเดิม กลับมานั่งเที่ยวกลับ</span></span></label>
+      <div id="e-type" class="err hidden">1つ選択 · เลือก 1 ข้อ</div>
+    </div>
+
+    <div class="card">
+      <label class="q" for="note">備考（任意）· หมายเหตุ</label>
+      <textarea id="note" rows="2" maxlength="300"></textarea>
+    </div>
+
+    <p id="cutoffNote" class="note"></p>
+    <button id="submit" type="submit">送信 · ส่ง</button>
+    <div id="e-submit" class="err hidden"></div>
+  </form>
+
+  <!-- Result -->
+  <div id="result" class="hidden"></div>
+</main>
+
+<script>
+  // ==== Fill these two values (see README.md) ====
+  const LIFF_ID = '2012979811-ISuBIZVC';
+  const GAS_URL = 'https://script.google.com/macros/s/AKfycbyysY_gKhsWevbG3shgGnT1L5olb2lfBZJ9hReTjM2RvI_feVSd-QtUiDv4PJ9I6jjnOQ/exec';
+  // ===============================================
+
+  const TYPE_LABEL = {
+    cancel_am: '朝便キャンセル', cancel_pm: '帰り便キャンセル', cancel_both: '朝・帰り両方キャンセル',
+    to16: '帰り 14:00→16:00', to14: '帰り 16:00→14:00', undo_am: '朝便キャンセルの取り消し', undo_pm: '帰り便キャンセルの取り消し'
+  };
+  const TRIP_LABEL = { am: '朝便', pm: '帰り便' };
+  const $ = (id) => document.getElementById(id);
+  const show = (id, on) => $(id).classList.toggle('hidden', !on);
+  let state = { children: [], schoolPhone: '' };
+
+  async function call(payload) {
+    // text/plain avoids a CORS preflight to Apps Script
+    const res = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    return res.json();
+  }
+
+  function telLink(el, phone) {
+    if (!phone) { el.textContent = ''; return; }
+    el.textContent = '園に電話 · โทรหาโรงเรียน：' + phone;
+    el.href = 'tel:' + phone.replace(/[^0-9+]/g, '');
+  }
+
+  function renderForm(data) {
+    state.children = data.children;
+    state.schoolPhone = data.schoolPhone;
+    $('children').innerHTML = '';
+    data.children.forEach((c) => {
+      const label = document.createElement('label');
+      label.className = 'opt';
+      const box = document.createElement('input');
+      box.type = 'checkbox'; box.value = c.id; box.name = 'child';
+      if (data.children.length === 1) box.checked = true;
+      const span = document.createElement('span');
+      span.textContent = c.name;
+      const sub = document.createElement('span');
+      sub.className = 'sub';
+      sub.textContent = (c.cls || '') + (c.pmRound ? ' · 帰り ' + c.pmRound + ':00' : '');
+      span.appendChild(sub);
+      label.append(box, span);
+      $('children').appendChild(label);
+    });
+    $('date').min = data.today;
+    $('date').value = data.today;
+    $('cutoffNote').textContent = '当日の締切：朝便 ' + data.cutoffMorning + '／帰り便 ' + data.cutoffAfternoon + '（締切後はお電話ください）· ปิดรับของวันนั้น: เช้า ' + data.cutoffMorning + ' / กลับ ' + data.cutoffAfternoon;
+    show('form', true);
+  }
+
+  function showResult(html, cls) {
+    show('form', false);
+    const box = $('result');
+    box.className = cls;
+    box.innerHTML = html;
+    show('result', true);
+  }
+
+  async function onSubmit(ev) {
+    ev.preventDefault();
+    ['e-child', 'e-date', 'e-type', 'e-submit'].forEach((id) => show(id, false));
+    const studentIds = [...document.querySelectorAll('input[name=child]:checked')].map((x) => x.value);
+    const date = $('date').value;
+    const typeEl = document.querySelector('input[name=type]:checked');
+    let ok = true;
+    if (!studentIds.length) { show('e-child', true); ok = false; }
+    if (!date) { show('e-date', true); ok = false; }
+    if (!typeEl) { show('e-type', true); ok = false; }
+    if (!ok) return;
+
+    $('submit').disabled = true;
+    try {
+      const r = await call({ action: 'submit', idToken: liff.getIDToken(), studentIds, date, type: typeEl.value, note: $('note').value });
+      const names = state.children.filter((c) => studentIds.includes(c.id)).map((c) => c.name).join('、');
+      if (!r.ok) {
+        if (r.error === 'past_cutoff' || r.error === 'no_bus_day') {
+          const msg = r.error === 'past_cutoff'
+            ? '締切時刻を過ぎています。お電話でご連絡ください。<br>เลยเวลาปิดรับแล้ว โปรดโทรหาโรงเรียน'
+            : 'この日はバスの運行がありません。<br>วันนี้ไม่มีรถบัส';
+          showResult(msg + (r.schoolPhone ? '<br><a class="tel" href="tel:' + r.schoolPhone.replace(/[^0-9+]/g, '') + '">' + r.schoolPhone + '</a>' : ''), 'warn');
+          return;
+        }
+        throw new Error(r.error || 'error');
+      }
+      const acceptedText = r.accepted.map((t) => TRIP_LABEL[t]).join('・');
+      let html = '<strong>確定しました · ยืนยันแล้ว</strong><br>' + names + '<br>' + date + '　' + TYPE_LABEL[typeEl.value] + '<br>受付番号：' + r.requestId;
+      if (r.rejected && r.rejected.length) {
+        html += '<br><br>※' + r.rejected.map((t) => TRIP_LABEL[t]).join('・') + 'は締切を過ぎているため受付できませんでした。必要な場合はお電話ください。<br>※' + 'เที่ยวที่เลยเวลาปิดรับไม่ได้บันทึก หากจำเป็นโปรดโทร';
+      }
+      showResult(html, 'ok');
+
+      // Optional: post a summary into the chat so staff can see it in LINE as well.
+      if (liff.isInClient()) {
+        try {
+          await liff.sendMessages([{ type: 'text', text: '【バス変更】' + names + ' ' + date + ' ' + TYPE_LABEL[typeEl.value] + '（' + acceptedText + '）受付番号 ' + r.requestId }]);
+        } catch (e) { console.warn('sendMessages failed', e); }
+      }
+    } catch (e) {
+      $('e-submit').textContent = '送信できませんでした。もう一度お試しいただくか、お電話ください。· ส่งไม่สำเร็จ โปรดลองใหม่หรือโทร';
+      show('e-submit', true);
+      $('submit').disabled = false;
+    }
+  }
+
+  async function main() {
+    try {
+      await liff.init({ liffId: LIFF_ID });
+      if (!liff.isLoggedIn()) { liff.login(); return; }
+      const data = await call({ action: 'init', idToken: liff.getIDToken() });
+      show('loading', false);
+      if (!data.ok) throw new Error(data.error);
+      if (!data.linked) {
+        telLink($('telNotLinked'), data.schoolPhone);
+        show('notLinked', true);
+        return;
+      }
+      renderForm(data);
+      $('form').addEventListener('submit', onSubmit);
+    } catch (e) {
+      $('loading').textContent = '読み込みに失敗しました。LINEアプリから開き直してください。· โหลดไม่สำเร็จ โปรดเปิดใหม่จากแอป LINE';
+      console.error(e);
+    }
+  }
+  main();
+</script>
+</body>
+</html>
