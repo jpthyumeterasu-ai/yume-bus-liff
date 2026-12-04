@@ -4,22 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yume Bus 変更連絡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
-  :root { --teal:#0F6E56; --teal-bg:#E1F5EE; --ink:#2C2C2A; --muted:#5F5E5A; --line:#D3D1C7; --warn-bg:#FAEEDA; --warn:#633806; --err:#A32D2D; }
+  :root { --teal:#0E6B5C; --teal-bg:#E7F2ED; --ink:#263C35; --muted:#65736C; --line:#DCDDD4; --warn-bg:#FFF3D7; --warn:#674811; --err:#A32D2D; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Noto Sans Thai", sans-serif; color:var(--ink); background:#F6F6F3; }
-  header { background:var(--teal); color:#fff; padding:16px 18px; }
-  header h1 { margin:0; font-size:18px; }
+  body { margin:0; font-family:"M PLUS Rounded 1c", "Noto Sans Thai", system-ui, sans-serif; color:var(--ink); background:#FBF8F3; line-height:1.7; }
+  header { background:var(--teal); color:#fff; padding:26px max(22px, calc((100% - 528px) / 2)); border-radius:0 0 28px 28px; }
+  header h1 { margin:8px 0 0; font-size:23px; letter-spacing:.03em; }
+  .brand { font-size:12px; font-weight:700; letter-spacing:.18em; color:#FBE5AB; }
   header p { margin:2px 0 0; font-size:13px; opacity:.9; }
-  main { padding:16px; display:flex; flex-direction:column; gap:14px; }
-  .card { background:#fff; border:1px solid #E5E3DC; border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  main { max-width:572px; margin:auto; padding:22px 18px max(28px, env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:18px; }
+  form { display:flex; flex-direction:column; gap:18px; }
+  .card { background:#fff; border:1px solid #E5E3DC; border-radius:20px; padding:20px; display:flex; flex-direction:column; gap:12px; box-shadow:0 4px 16px #263C3505; }
+  .welcome { margin:0; font-size:14px; color:var(--muted); }
+  .status-icon { width:56px; height:56px; display:grid; place-items:center; border-radius:18px; background:var(--teal-bg); color:var(--teal); font-size:27px; }
+  .steps { padding-left:22px; margin:0; font-size:14px; }
+  .steps li { padding:5px 0; }
+  .secondary { background:#fff; color:var(--teal); border:1px solid var(--line); width:100%; }
+  .footer { margin:4px 0; text-align:center; font-size:12px; color:var(--muted); }
+  :focus-visible { outline:3px solid #0E6B5C; outline-offset:4px; }
   .q { font-size:15px; font-weight:600; }
   .sub { display:block; font-size:12px; color:var(--muted); font-weight:400; }
-  label.opt { display:flex; gap:10px; align-items:flex-start; font-size:15px; min-height:40px; }
-  label.opt input { margin-top:4px; width:18px; height:18px; }
+  label.opt { display:flex; gap:12px; align-items:flex-start; font-size:15px; min-height:48px; padding:12px; border:1px solid var(--line); border-radius:12px; cursor:pointer; }
+  label.opt:has(input:checked) { background:var(--teal-bg); border-color:var(--teal); }
+  #children { display:grid; gap:10px; }
+  label.opt input { margin-top:4px; width:18px; height:18px; flex-shrink:0; accent-color:var(--teal); }
   input[type=date], textarea { font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; width:100%; background:#fff; }
-  button { font:inherit; font-size:16px; font-weight:600; min-height:50px; border:none; border-radius:10px; background:var(--teal); color:#fff; }
+  button { font:inherit; font-size:16px; font-weight:700; min-height:52px; padding:12px 16px; border:none; border-radius:14px; background:#F5B83D; color:#263C35; cursor:pointer; }
   button:disabled { opacity:.5; }
   .note { font-size:13px; color:var(--muted); line-height:1.6; }
   .err { color:var(--err); font-size:14px; }
@@ -31,21 +45,30 @@
 </head>
 <body>
 <header>
+  <div class="brand">YUME BUS · ゆめてらす</div>
   <h1>バス変更連絡</h1>
   <p>แจ้งเปลี่ยนแปลงรถบัส</p>
 </header>
 <main>
-  <div id="loading" class="note">読み込み中… · กำลังโหลด…</div>
+  <div id="loading" class="note" role="status" aria-live="polite">読み込み中… · กำลังโหลด…</div>
 
   <!-- Not linked yet -->
   <div id="notLinked" class="card hidden">
+    <div class="status-icon" aria-hidden="true">⌛</div>
     <div class="q">ご登録の確認中です<span class="sub">กำลังตรวจสอบการลงทะเบียน</span></div>
     <p class="note">このLINEアカウントはまだお子さまと紐づいていません。スタッフが確認後、ご利用いただけます。お急ぎの場合はお電話ください。<br>บัญชี LINE นี้ยังไม่ได้ผูกกับข้อมูลเด็ก เจ้าหน้าที่จะตรวจสอบให้ หากเร่งด่วนโปรดโทรหาโรงเรียน</p>
     <a id="telNotLinked" class="tel" href="#"></a>
+    <ol class="steps">
+      <li>園のスタッフに登録をご確認ください。<span class="sub">ติดต่อเจ้าหน้าที่โรงเรียนเพื่อตรวจสอบการผูกบัญชี</span></li>
+      <li>登録完了後、下のボタンで再確認できます。<span class="sub">เมื่อเจ้าหน้าที่ผูกบัญชีแล้ว กดปุ่มด้านล่างเพื่อตรวจสอบอีกครั้ง</span></li>
+    </ol>
+    <p id="contactFallback" class="note hidden">LINEの園のトークからスタッフへご連絡ください。<br>กรุณาติดต่อเจ้าหน้าที่ผ่านแชต LINE ของโรงเรียน</p>
+    <button id="recheck" type="button" class="secondary">登録を再確認 · ตรวจสอบอีกครั้ง</button>
   </div>
 
   <!-- Form -->
   <form id="form" class="hidden" novalidate>
+    <p class="welcome">お子さま・日付・変更内容を選んでください。<br>เลือกเด็ก วันที่ และรายการเปลี่ยนแปลง</p>
     <div class="card">
       <div class="q">お子さま · เด็ก</div>
       <div id="children"></div>
@@ -81,7 +104,8 @@
   </form>
 
   <!-- Result -->
-  <div id="result" class="hidden"></div>
+  <div id="result" class="hidden" role="status" aria-live="polite"></div>
+  <p class="footer">Yume Bus · ゆめてらす<br>締切後・お急ぎの場合は園へお電話ください。<br>กรณีเลยเวลาปิดรับหรือเร่งด่วน โปรดโทรหาโรงเรียน</p>
 </main>
 
 <script>
@@ -97,6 +121,7 @@
   const TRIP_LABEL = { am: '朝便', pm: '帰り便' };
   const $ = (id) => document.getElementById(id);
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
   let state = { children: [], schoolPhone: '' };
 
   async function call(payload) {
@@ -106,7 +131,8 @@
   }
 
   function telLink(el, phone) {
-    if (!phone) { el.textContent = ''; return; }
+    el.classList.toggle('hidden', !phone);
+    if (!phone) { el.textContent = ''; el.removeAttribute('href'); return; }
     el.textContent = '園に電話 · โทรหาโรงเรียน：' + phone;
     el.href = 'tel:' + phone.replace(/[^0-9+]/g, '');
   }
@@ -165,13 +191,13 @@
           const msg = r.error === 'past_cutoff'
             ? '締切時刻を過ぎています。お電話でご連絡ください。<br>เลยเวลาปิดรับแล้ว โปรดโทรหาโรงเรียน'
             : 'この日はバスの運行がありません。<br>วันนี้ไม่มีรถบัส';
-          showResult(msg + (r.schoolPhone ? '<br><a class="tel" href="tel:' + r.schoolPhone.replace(/[^0-9+]/g, '') + '">' + r.schoolPhone + '</a>' : ''), 'warn');
+          showResult(msg + (r.schoolPhone ? '<br><a class="tel" href="tel:' + r.schoolPhone.replace(/[^0-9+]/g, '') + '">' + escapeHtml(r.schoolPhone) + '</a>' : ''), 'warn');
           return;
         }
         throw new Error(r.error || 'error');
       }
       const acceptedText = r.accepted.map((t) => TRIP_LABEL[t]).join('・');
-      let html = '<strong>確定しました · ยืนยันแล้ว</strong><br>' + names + '<br>' + date + '　' + TYPE_LABEL[typeEl.value] + '<br>受付番号：' + r.requestId;
+      let html = '<strong>確定しました · ยืนยันแล้ว</strong><br>' + escapeHtml(names) + '<br>' + escapeHtml(date) + '　' + TYPE_LABEL[typeEl.value] + '<br>受付番号：' + escapeHtml(r.requestId);
       if (r.rejected && r.rejected.length) {
         html += '<br><br>※' + r.rejected.map((t) => TRIP_LABEL[t]).join('・') + 'は締切を過ぎているため受付できませんでした。必要な場合はお電話ください。<br>※' + 'เที่ยวที่เลยเวลาปิดรับไม่ได้บันทึก หากจำเป็นโปรดโทร';
       }
@@ -191,6 +217,9 @@
   }
 
   async function main() {
+    show('notLinked', false);
+    show('loading', true);
+    $('loading').textContent = '読み込み中… · กำลังโหลด…';
     try {
       await liff.init({ liffId: LIFF_ID });
       if (!liff.isLoggedIn()) { liff.login(); return; }
@@ -199,16 +228,22 @@
       if (!data.ok) throw new Error(data.error);
       if (!data.linked) {
         telLink($('telNotLinked'), data.schoolPhone);
+        show('contactFallback', !data.schoolPhone);
         show('notLinked', true);
         return;
       }
       renderForm(data);
-      $('form').addEventListener('submit', onSubmit);
     } catch (e) {
+      show('loading', true);
       $('loading').textContent = '読み込みに失敗しました。LINEアプリから開き直してください。· โหลดไม่สำเร็จ โปรดเปิดใหม่จากแอป LINE';
       console.error(e);
     }
   }
+  $('form').addEventListener('submit', onSubmit);
+  $('recheck').addEventListener('click', async () => {
+    $('recheck').disabled = true;
+    try { await main(); } finally { $('recheck').disabled = false; }
+  });
   main();
 </script>
 </body>
