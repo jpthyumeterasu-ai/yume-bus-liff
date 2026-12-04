@@ -32,7 +32,8 @@
   label.opt:has(input:checked) { background:var(--teal-bg); border-color:var(--teal); }
   #children { display:grid; gap:10px; }
   label.opt input { margin-top:4px; width:18px; height:18px; flex-shrink:0; accent-color:var(--teal); }
-  input[type=date], input[type=text], textarea { font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; width:100%; background:#fff; }
+  input[type=date], input[type=text], select, textarea { font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; width:100%; background:#fff; }
+  select:disabled { background:#F1F3F0; color:var(--muted); }
   .child-entry { display:grid; gap:10px; padding:14px 0; border-bottom:1px solid var(--line); }
   .child-entry label { font-size:14px; }
   .mode-switch { color:var(--teal); font-size:14px; text-align:center; }
@@ -140,7 +141,27 @@
   const $ = (id) => document.getElementById(id);
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
-  let state = { children: [], schoolPhone: '' };
+  let state = { children: [], schoolPhone: '', enrollmentOptions: [] };
+
+  function setSelectOptions(select, placeholder, values) {
+    select.replaceChildren();
+    const first = document.createElement('option'); first.value = ''; first.textContent = placeholder;
+    select.appendChild(first);
+    values.forEach(value => { const option = document.createElement('option'); option.value = value; option.textContent = value; select.appendChild(option); });
+  }
+
+  function fillEnrollment(entry) {
+    const branch = entry.querySelector('[data-field="branch"]');
+    const cls = entry.querySelector('[data-field="cls"]');
+    const currentBranch = branch.value;
+    const currentClass = cls.value;
+    setSelectOptions(branch, '園舎を選択 · เลือกสาขา', state.enrollmentOptions.map(o => o.branch));
+    if (state.enrollmentOptions.some(o => o.branch === currentBranch)) branch.value = currentBranch;
+    const selected = state.enrollmentOptions.find(o => o.branch === branch.value);
+    setSelectOptions(cls, selected ? 'クラスを選択 · เลือกห้องเรียน' : '先に園舎を選択 · เลือกสาขาก่อน', selected ? selected.classes : []);
+    cls.disabled = !selected;
+    if (selected && selected.classes.includes(currentClass)) cls.value = currentClass;
+  }
 
   function addManualChild() {
     const list = $('manualChildren');
@@ -153,8 +174,13 @@
     [['name', 'お子さまの氏名 · ชื่อ–นามสกุลเด็ก', 100], ['branch', '園舎 · สาขา', 50], ['cls', 'クラス · ห้องเรียน', 50]].forEach(([field, text, max]) => {
       const label = document.createElement('label');
       label.textContent = text;
-      const input = document.createElement('input');
-      input.type = 'text'; input.dataset.field = field; input.maxLength = max; input.autocomplete = 'off';
+      const input = document.createElement(field === 'name' ? 'input' : 'select');
+      input.dataset.field = field;
+      if (field === 'name') { input.type = 'text'; input.maxLength = max; input.autocomplete = 'off'; }
+      if (field === 'branch') input.addEventListener('change', () => {
+        entry.querySelector('[data-field="cls"]').value = '';
+        fillEnrollment(entry);
+      });
       label.appendChild(input); entry.appendChild(label);
     });
     if (list.children.length) {
@@ -164,12 +190,13 @@
       entry.appendChild(remove);
     }
     list.appendChild(entry);
+    fillEnrollment(entry);
     $('addChild').disabled = list.children.length >= 5;
   }
 
   function manualChildren() {
     return [...$('manualChildren').children].map(entry => Object.fromEntries(
-      [...entry.querySelectorAll('input')].map(input => [input.dataset.field, input.value.trim()])
+      [...entry.querySelectorAll('[data-field]')].map(input => [input.dataset.field, input.value.trim()])
     ));
   }
 
@@ -191,6 +218,11 @@
     show('manualFields', manualMode);
     state.children = data.children;
     state.schoolPhone = data.schoolPhone;
+    if (manualMode) {
+      state.enrollmentOptions = Array.isArray(data.enrollmentOptions) ? data.enrollmentOptions : [];
+      if (!state.enrollmentOptions.length) throw new Error('missing_enrollment_options');
+      [...$('manualChildren').children].forEach(fillEnrollment);
+    }
     $('children').innerHTML = '';
     data.children.forEach((c) => {
       const label = document.createElement('label');
@@ -262,7 +294,9 @@
         : '<br><br>保存済みですが、LINE通知を送信できませんでした。再送信せず、受付番号をお控えください。<br>บันทึกแล้ว แต่ส่งแจ้งเตือน LINE ไม่สำเร็จ ไม่ต้องส่งคำขอซ้ำ โปรดเก็บเลขคำขอนี้ไว้';
       showResult(html, 'ok');
     } catch (e) {
-      $('e-submit').textContent = '送信できませんでした。もう一度お試しいただくか、お電話ください。· ส่งไม่สำเร็จ โปรดลองใหม่หรือโทร';
+      $('e-submit').textContent = e.message === 'invalid_enrollment'
+        ? '園舎・クラスの一覧が更新されました。画面を開き直して選択してください。· รายการสาขาหรือห้องเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่แล้วเลือกอีกครั้ง'
+        : '送信できませんでした。もう一度お試しいただくか、お電話ください。· ส่งไม่สำเร็จ โปรดลองใหม่หรือโทร';
       show('e-submit', true);
       $('submit').disabled = false;
     }
