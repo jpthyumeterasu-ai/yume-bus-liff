@@ -283,6 +283,10 @@
         }
         throw new Error(r.error || 'error');
       }
+      if (r.status === 'withdrawn') { // it cancelled a request staff had not looked at yet: nothing is left to review
+        showResult('<strong>取り消しました · ยกเลิกแล้ว</strong><br>先に送った申請を取り消しました。変更はありません。<br>ยกเลิกคำขอที่ส่งไว้ก่อนหน้าแล้ว ไม่มีการเปลี่ยนแปลง<br>' + escapeHtml(names) + '<br>' + escapeHtml(date) + '　' + TYPE_LABEL[typeKey], 'ok');
+        return true;
+      }
       let html = '<strong>受付しました・確認待ち · รับเรื่องแล้ว รอตรวจสอบ</strong><br>スタッフの確認後に変更されます。<br>ยังไม่เปลี่ยนรายชื่อรถจนกว่าเจ้าหน้าที่จะตรวจสอบ<br>' + escapeHtml(names) + '<br>' + escapeHtml(date) + '　' + TYPE_LABEL[typeKey];
       if (r.rejected && r.rejected.length) {
         html += '<br><br>※' + r.rejected.map((t) => TRIP_LABEL[t]).join('・') + 'は締切を過ぎているため受付できませんでした。必要な場合はお電話ください。<br>※' + 'เที่ยวที่เลยเวลาปิดรับไม่ได้บันทึก หากจำเป็นโปรดโทร';
