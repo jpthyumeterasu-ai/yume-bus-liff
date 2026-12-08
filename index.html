@@ -78,6 +78,13 @@
       <div id="e-manual" class="err hidden">保護者名・お子さまの氏名・園舎・クラスを入力してください。<br>กรอกชื่อผู้ปกครอง ชื่อเด็ก สาขา และห้องให้ครบ</div>
     </div>
 
+    <div id="recentCard" class="card hidden">
+      <div class="q">送信済みの申請 · คำขอที่ส่งไว้แล้ว</div>
+      <p class="note">間違えて送った場合は、ここから取り消せます。<br>ส่งผิดหรือเปลี่ยนใจ กดยกเลิกคำขอได้จากรายการนี้</p>
+      <div id="recentList"></div>
+      <div id="e-recent" class="err hidden">取り消しを送信できませんでした。お電話ください。<br>ส่งการยกเลิกไม่สำเร็จ โปรดโทรหาโรงเรียน</div>
+    </div>
+
     <div class="card">
       <label class="q" for="date">日付 · วันที่</label>
       <input id="date" type="date" required>
@@ -210,6 +217,7 @@
       show('linkedCard', true); show('manualFields', false);
       $('welcome').innerHTML = 'お子さまを選んで送信してください。<br>เลือกลูกแล้วกดส่ง';
     }
+    renderRecent(data.recent);
     $('date').min = data.testModeDate && data.testModeDate < data.today ? data.testModeDate : data.today;
     $('date').value = data.today;
     $('cutoffNote').textContent = data.testIgnoreCutoff
@@ -248,6 +256,18 @@
         parentName: manualVisible() ? $('parentName').value.trim() : '', children: picked.concat(typedChildren) };
       const r = await call(payload);
       const names = state.linked.filter(c => picked.some(p => p.studentId === c.id)).map(c => c.name).concat(typedChildren.map(c => c.name)).join('、');
+      if (!showOutcome(r, names, date, typeEl.value)) return;
+    } catch (e) {
+      $('e-submit').textContent = e.message === 'invalid_enrollment'
+        ? '園舎・クラスの一覧が更新されました。画面を開き直して選択してください。· รายการสาขาหรือห้องเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่แล้วเลือกอีกครั้ง'
+        : '送信できませんでした。もう一度お試しいただくか、お電話ください。· ส่งไม่สำเร็จ โปรดลองใหม่หรือโทร';
+      show('e-submit', true);
+      $('submit').disabled = false;
+    }
+  }
+
+  // Shows the result page for a submit_manual answer. Returns false when a message about the problem was shown instead.
+  function showOutcome(r, names, date, typeKey) {
       if (!r.ok) {
         if (r.error === 'not_registered') {
           showResult('選んだお子さまは、変更先の便の利用登録がありません。お電話でご連絡ください。<br>เด็กที่เลือกไม่ได้ลงทะเบียนใช้บัสรอบที่ขอเปลี่ยน โปรดโทรหาโรงเรียน'
@@ -259,11 +279,11 @@
             ? '締切時刻を過ぎています。お電話でご連絡ください。<br>เลยเวลาปิดรับแล้ว โปรดโทรหาโรงเรียน'
             : 'この日はバスの運行がありません。<br>วันนี้ไม่มีรถบัส';
           showResult(msg + (r.schoolPhone ? '<br><a class="tel" href="tel:' + r.schoolPhone.replace(/[^0-9+]/g, '') + '">' + escapeHtml(r.schoolPhone) + '</a>' : ''), 'warn');
-          return;
+          return false;
         }
         throw new Error(r.error || 'error');
       }
-      let html = '<strong>受付しました・確認待ち · รับเรื่องแล้ว รอตรวจสอบ</strong><br>スタッフの確認後に変更されます。<br>ยังไม่เปลี่ยนรายชื่อรถจนกว่าเจ้าหน้าที่จะตรวจสอบ<br>' + escapeHtml(names) + '<br>' + escapeHtml(date) + '　' + TYPE_LABEL[typeEl.value];
+      let html = '<strong>受付しました・確認待ち · รับเรื่องแล้ว รอตรวจสอบ</strong><br>スタッフの確認後に変更されます。<br>ยังไม่เปลี่ยนรายชื่อรถจนกว่าเจ้าหน้าที่จะตรวจสอบ<br>' + escapeHtml(names) + '<br>' + escapeHtml(date) + '　' + TYPE_LABEL[typeKey];
       if (r.rejected && r.rejected.length) {
         html += '<br><br>※' + r.rejected.map((t) => TRIP_LABEL[t]).join('・') + 'は締切を過ぎているため受付できませんでした。必要な場合はお電話ください。<br>※' + 'เที่ยวที่เลยเวลาปิดรับไม่ได้บันทึก หากจำเป็นโปรดโทร';
       }
@@ -272,13 +292,36 @@
         : '<br><br>受け付けましたが、LINEのお知らせを送れませんでした。もう一度送らず、お急ぎの場合は園へお電話ください。<br>รับเรื่องแล้ว แต่ส่งข้อความแจ้งใน LINE ไม่สำเร็จ ไม่ต้องส่งซ้ำ หากเร่งด่วนโปรดโทรหาโรงเรียน'
           + (r.schoolPhone ? '<br><a class="tel" href="tel:' + escapeHtml(r.schoolPhone.replace(/[^0-9+]/g, '')) + '">' + escapeHtml(r.schoolPhone) + '</a>' : '');
       showResult(html, 'ok');
-    } catch (e) {
-      $('e-submit').textContent = e.message === 'invalid_enrollment'
-        ? '園舎・クラスの一覧が更新されました。画面を開き直して選択してください。· รายการสาขาหรือห้องเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่แล้วเลือกอีกครั้ง'
-        : '送信できませんでした。もう一度お試しいただくか、お電話ください。· ส่งไม่สำเร็จ โปรดลองใหม่หรือโทร';
-      show('e-submit', true);
-      $('submit').disabled = false;
-    }
+      return true;
+  }
+
+  // What was sent before, with a button that sends the opposite request (cancel -> undo, 14:00 -> 16:00 -> back to 14:00).
+  const UNDO_OF = { cancel_am: 'undo_am', cancel_pm: 'undo_pm', to16: 'to14', to14: 'to16' };
+  const STATE_LABEL = { approved: '承認済み · อนุมัติแล้ว', pending: '確認待ち · รอตรวจสอบ' };
+  let armedRecent = '';
+  function renderRecent(items) {
+    const list = $('recentList');
+    list.replaceChildren();
+    const rows = (Array.isArray(items) ? items : []).filter(x => UNDO_OF[x.type]);
+    show('recentCard', rows.length > 0);
+    rows.forEach(x => {
+      const key = x.studentId + '|' + x.date + '|' + x.trip;
+      const row = document.createElement('div'); row.className = 'child-entry';
+      const text = document.createElement('div');
+      text.textContent = x.name + ' · ' + x.date + ' · ' + TYPE_LABEL[x.type] + ' · ' + STATE_LABEL[x.state];
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'secondary';
+      button.textContent = armedRecent === key ? 'もう一度押すと取り消します · กดอีกครั้งเพื่อยืนยัน' : '取り消す · ยกเลิกคำขอนี้';
+      button.onclick = async () => {
+        if (armedRecent !== key) { armedRecent = key; renderRecent(items); return; } // the first press only arms the button
+        armedRecent = ''; button.disabled = true; show('e-recent', false);
+        try {
+          const type = UNDO_OF[x.type];
+          const r = await call({ action: 'submit_manual', idToken: liff.getIDToken(), date: x.date, type, note: '', parentName: '', children: [{ studentId: x.studentId }] });
+          showOutcome(r, x.name, x.date, type);
+        } catch (e) { show('e-recent', true); button.disabled = false; renderRecent(items); }
+      };
+      row.append(text, button); list.appendChild(row);
+    });
   }
 
   async function main() {
