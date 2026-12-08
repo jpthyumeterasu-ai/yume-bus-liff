@@ -298,22 +298,19 @@
   // What was sent before, with a button that sends the opposite request (cancel -> undo, 14:00 -> 16:00 -> back to 14:00).
   const UNDO_OF = { cancel_am: 'undo_am', cancel_pm: 'undo_pm', to16: 'to14', to14: 'to16' };
   const STATE_LABEL = { approved: '承認済み · อนุมัติแล้ว', pending: '確認待ち · รอตรวจสอบ' };
-  let armedRecent = '';
   function renderRecent(items) {
     const list = $('recentList');
     list.replaceChildren();
     const rows = (Array.isArray(items) ? items : []).filter(x => UNDO_OF[x.type]);
     show('recentCard', rows.length > 0);
     rows.forEach(x => {
-      const key = x.studentId + '|' + x.date + '|' + x.trip;
       const row = document.createElement('div'); row.className = 'child-entry';
       const text = document.createElement('div');
       text.textContent = x.name + ' · ' + x.date + ' · ' + TYPE_LABEL[x.type] + ' · ' + STATE_LABEL[x.state];
       const button = document.createElement('button'); button.type = 'button'; button.className = 'secondary';
-      button.textContent = armedRecent === key ? 'もう一度押すと取り消します · กดอีกครั้งเพื่อยืนยัน' : '取り消す · ยกเลิกคำขอนี้';
+      button.textContent = '取り消す · ยกเลิกคำขอนี้';
       button.onclick = async () => {
-        if (armedRecent !== key) { armedRecent = key; renderRecent(items); return; } // the first press only arms the button
-        armedRecent = ''; button.disabled = true; show('e-recent', false);
+        button.disabled = true; show('e-recent', false); // one press sends it: taking back a wrong tap must be quick
         try {
           const type = UNDO_OF[x.type];
           const r = await call({ action: 'submit_manual', idToken: liff.getIDToken(), date: x.date, type, note: '', parentName: '', children: [{ studentId: x.studentId }] });
