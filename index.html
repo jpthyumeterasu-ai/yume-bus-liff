@@ -135,6 +135,21 @@
   let state = { schoolPhone: '', enrollmentOptions: [], linked: [] };
   const manualVisible = () => !$('manualFields').classList.contains('hidden');
 
+  // Fewer choices for linked parents: taking a request back is done from the "sent requests" card, so the two undo options are hidden;
+  // and a move is offered only in the direction that fits the selected children's usual round (14:00 child -> 16:00 only).
+  function refreshTypeOptions() {
+    const picked = [...document.querySelectorAll('#linkedChildren input:checked')].map(i => state.linked.find(c => c.id === i.value)).filter(Boolean);
+    const rounds = new Set(picked.map(c => c.pmRound));
+    const only = !manualVisible() && picked.length && rounds.size === 1 ? [...rounds][0] : '';
+    [...document.querySelectorAll('input[name=type]')].forEach(input => {
+      const v = input.value;
+      const hide = (state.linked.length > 0 && (v === 'undo_am' || v === 'undo_pm')) || (v === 'to16' && only === '16') || (v === 'to14' && only === '14');
+      const label = input.closest('label');
+      if (label) label.classList.toggle('hidden', hide);
+      if (hide && input.checked) input.checked = false;
+    });
+  }
+
   function setSelectOptions(select, placeholder, values) {
     select.replaceChildren();
     const first = document.createElement('option'); first.value = ''; first.textContent = placeholder;
@@ -215,6 +230,7 @@
         span.appendChild(sub); label.append(input, span); box.appendChild(label);
       });
       show('linkedCard', true); show('manualFields', false);
+      refreshTypeOptions();
       $('welcome').innerHTML = 'お子さまを選んで送信してください。<br>เลือกลูกแล้วกดส่ง';
     }
     renderRecent(data.recent);
@@ -344,7 +360,8 @@
   $('form').addEventListener('submit', onSubmit);
   addManualChild();
   $('addChild').addEventListener('click', addManualChild);
-  $('showManual').addEventListener('click', () => { show('manualFields', true); show('showManual', false); });
+  $('showManual').addEventListener('click', () => { show('manualFields', true); show('showManual', false); refreshTypeOptions(); });
+  $('linkedChildren').addEventListener('change', refreshTypeOptions);
   main();
 </script>
 </body>
