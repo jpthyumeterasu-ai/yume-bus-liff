@@ -242,6 +242,36 @@
     show('form', true);
   }
 
+  // The form is drawn at once from what this phone saw last time (children, branch/class lists, cut-off times), then refreshed from the
+  // server. Sent-request entries are never kept: they change too often. The server re-checks everything on submit.
+  const CACHE_KEY = 'yume_form_v1';
+  let touched = false; // the parent has started filling the form: do not redraw it under their finger
+  let liffReady = Promise.resolve();
+  function readCache() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+      return c && c.data && Date.now() - c.at < 7 * 86400000 ? c.data : null;
+    } catch (_) { return null; }
+  }
+  function writeCache(data) {
+    try { const copy = Object.assign({}, data); delete copy.recent; localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: copy })); } catch (_) { /* private mode: just no cache */ }
+  }
+  function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch (_) { /* nothing to clear */ } }
+  function todayBangkok() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); }
+
+  function applyFresh(data, cached) {
+    writeCache(data);
+    if (!cached) { renderForm(data); return; }
+    const key = d => JSON.stringify([d.linkedChildren || [], d.enrollmentOptions || []]);
+    if (key(data) === key(cached) || touched) {
+      state.schoolPhone = data.schoolPhone;
+      if (key(data) !== key(cached)) { state.linked = data.linkedChildren || []; state.enrollmentOptions = data.enrollmentOptions || []; }
+      renderRecent(data.recent);
+      return;
+    }
+    renderForm(data);
+  }
+
   function showResult(html, cls) {
     show('form', false);
     const box = $('result');
@@ -268,13 +298,17 @@
 
     $('submit').disabled = true;
     try {
+      await liffReady; // the form may have been drawn from the saved copy before LINE login finished
       const payload = { action: 'submit_manual', idToken: liff.getIDToken(), date, type: typeEl.value, note: $('note').value,
         parentName: manualVisible() ? $('parentName').value.trim() : '', children: picked.concat(typedChildren) };
       const r = await call(payload);
       const names = state.linked.filter(c => picked.some(p => p.studentId === c.id)).map(c => c.name).concat(typedChildren.map(c => c.name)).join('、');
       if (!showOutcome(r, names, date, typeEl.value)) return;
     } catch (e) {
-      $('e-submit').textContent = e.message === 'invalid_enrollment'
+      if (e.message === 'not_linked') clearCache();
+      $('e-submit').textContent = e.message === 'not_linked'
+        ? 'お子さまの連携が変更されました。画面を開き直してください。· การผูกบัญชีกับเด็กเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่'
+        : e.message === 'invalid_enrollment'
         ? '園舎・クラスの一覧が更新されました。画面を開き直して選択してください。· รายการสาขาหรือห้องเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่แล้วเลือกอีกครั้ง'
         : '送信できませんでした。もう一度お試しいただくか、お電話ください。· ส่งไม่สำเร็จ โปรดลองใหม่หรือโทร';
       show('e-submit', true);
@@ -342,22 +376,30 @@
   }
 
   async function main() {
-    show('loading', true);
-    $('loading').textContent = '読み込み中… · กำลังโหลด…';
+    const cached = readCache();
+    let drawn = false;
+    if (cached) {
+      try { renderForm(Object.assign({}, cached, { today: todayBangkok() })); drawn = true; } catch (_) { drawn = false; }
+    }
+    if (!drawn) { show('loading', true); $('loading').textContent = '読み込み中… · กำลังโหลด…'; }
     try {
-      await liff.init({ liffId: LIFF_ID });
+      liffReady = liff.init({ liffId: LIFF_ID });
+      await liffReady;
       if (!liff.isLoggedIn()) { liff.login(); return; }
       const data = await call({ action: 'init_manual', idToken: liff.getIDToken() });
-      show('loading', false);
       if (!data.ok) throw new Error(data.error);
-      renderForm(data);
+      show('loading', false);
+      applyFresh(data, drawn ? cached : null);
     } catch (e) {
+      console.error(e);
+      if (drawn) return; // the saved copy stays usable; submitting still checks everything on the server
       show('loading', true);
       $('loading').textContent = '読み込みに失敗しました。LINEアプリから開き直してください。· โหลดไม่สำเร็จ โปรดเปิดใหม่จากแอป LINE';
-      console.error(e);
     }
   }
   $('form').addEventListener('submit', onSubmit);
+  $('form').addEventListener('input', () => { touched = true; });
+  $('form').addEventListener('change', () => { touched = true; });
   addManualChild();
   $('addChild').addEventListener('click', addManualChild);
   $('showManual').addEventListener('click', () => { show('manualFields', true); show('showManual', false); refreshTypeOptions(); });
