@@ -59,7 +59,14 @@
 
   <!-- Form -->
   <form id="form" class="hidden" novalidate>
-    <p class="welcome">保護者名・お子さまの情報を毎回入力してください。<br>กรอกชื่อผู้ปกครองและข้อมูลเด็กใหม่ทุกครั้ง</p>
+    <p id="welcome" class="welcome">保護者名・お子さまの情報を毎回入力してください。<br>กรอกชื่อผู้ปกครองและข้อมูลเด็กใหม่ทุกครั้ง</p>
+
+    <div id="linkedCard" class="card hidden">
+      <div class="q">お子さまを選択 · เลือกลูก</div>
+      <div id="linkedChildren"></div>
+      <button id="showManual" class="secondary" type="button">別のお子さまを入力 · กรอกข้อมูลลูกคนอื่น (ยังไม่ได้ผูก)</button>
+      <div id="e-linked" class="err hidden">お子さまを1人以上選択してください。<br>เลือกลูกอย่างน้อย 1 คน</div>
+    </div>
 
     <div id="manualFields" class="card">
       <div class="q">お名前を入力 · กรอกชื่อทุกครั้ง</div>
@@ -118,7 +125,8 @@
   const $ = (id) => document.getElementById(id);
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
-  let state = { schoolPhone: '', enrollmentOptions: [] };
+  let state = { schoolPhone: '', enrollmentOptions: [], linked: [] };
+  const manualVisible = () => !$('manualFields').classList.contains('hidden');
 
   function setSelectOptions(select, placeholder, values) {
     select.replaceChildren();
@@ -188,6 +196,20 @@
     state.enrollmentOptions = Array.isArray(data.enrollmentOptions) ? data.enrollmentOptions : [];
     if (!state.enrollmentOptions.length) throw new Error('missing_enrollment_options');
     [...$('manualChildren').children].forEach(fillEnrollment);
+    // Children already linked to this LINE account are listed by name; typing is only for a child not linked yet.
+    state.linked = Array.isArray(data.linkedChildren) ? data.linkedChildren : [];
+    if (state.linked.length) {
+      const box = $('linkedChildren'); box.replaceChildren();
+      state.linked.forEach(c => {
+        const label = document.createElement('label'); label.className = 'opt';
+        const input = document.createElement('input'); input.type = 'checkbox'; input.value = c.id; input.checked = state.linked.length === 1;
+        const span = document.createElement('span'); span.textContent = c.name;
+        const sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = [c.branch, c.cls].filter(Boolean).join(' · ');
+        span.appendChild(sub); label.append(input, span); box.appendChild(label);
+      });
+      show('linkedCard', true); show('manualFields', false);
+      $('welcome').innerHTML = 'お子さまを選んで送信してください。<br>เลือกลูกแล้วกดส่ง';
+    }
     $('date').min = data.testModeDate && data.testModeDate < data.today ? data.testModeDate : data.today;
     $('date').value = data.today;
     $('cutoffNote').textContent = data.testIgnoreCutoff
@@ -210,8 +232,12 @@
     const date = $('date').value;
     const typeEl = document.querySelector('input[name=type]:checked');
     let ok = true;
-    const typedChildren = manualChildren();
-    if (!$('parentName').value.trim() || !typedChildren.length || typedChildren.some(c => !c.name || !c.branch || !c.cls)) { show('e-manual', true); ok = false; }
+    const picked = [...document.querySelectorAll('#linkedChildren input:checked')].map(i => ({ studentId: i.value }));
+    const typedChildren = manualVisible() ? manualChildren() : [];
+    ['e-linked'].forEach((id) => show(id, false));
+    if (manualVisible()) {
+      if (!$('parentName').value.trim() || !typedChildren.length || typedChildren.some(c => !c.name || !c.branch || !c.cls)) { show('e-manual', true); ok = false; }
+    } else if (!picked.length) { show('e-linked', true); ok = false; }
     if (!date || !$('date').checkValidity()) { show('e-date', true); ok = false; }
     if (!typeEl) { show('e-type', true); ok = false; }
     if (!ok) return;
@@ -219,10 +245,15 @@
     $('submit').disabled = true;
     try {
       const payload = { action: 'submit_manual', idToken: liff.getIDToken(), date, type: typeEl.value, note: $('note').value,
-        parentName: $('parentName').value.trim(), children: typedChildren };
+        parentName: manualVisible() ? $('parentName').value.trim() : '', children: picked.concat(typedChildren) };
       const r = await call(payload);
-      const names = typedChildren.map(c => c.name).join('、');
+      const names = state.linked.filter(c => picked.some(p => p.studentId === c.id)).map(c => c.name).concat(typedChildren.map(c => c.name)).join('、');
       if (!r.ok) {
+        if (r.error === 'not_registered') {
+          showResult('選んだお子さまは、変更先の便の利用登録がありません。お電話でご連絡ください。<br>เด็กที่เลือกไม่ได้ลงทะเบียนใช้บัสรอบที่ขอเปลี่ยน โปรดโทรหาโรงเรียน'
+            + (r.schoolPhone ? '<br><a class="tel" href="tel:' + r.schoolPhone.replace(/[^0-9+]/g, '') + '">' + escapeHtml(r.schoolPhone) + '</a>' : ''), 'warn');
+          return;
+        }
         if (r.error === 'past_cutoff' || r.error === 'no_bus_day') {
           const msg = r.error === 'past_cutoff'
             ? '締切時刻を過ぎています。お電話でご連絡ください。<br>เลยเวลาปิดรับแล้ว โปรดโทรหาโรงเรียน'
@@ -269,6 +300,7 @@
   $('form').addEventListener('submit', onSubmit);
   addManualChild();
   $('addChild').addEventListener('click', addManualChild);
+  $('showManual').addEventListener('click', () => { show('manualFields', true); show('showManual', false); });
   main();
 </script>
 </body>
