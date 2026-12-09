@@ -74,7 +74,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     <div class="card date-card">
       <label class="q" for="date">日付<span class="sub">วันที่</span></label>
       <input id="date" type="date" required>
-      <div class="quick-days"><button id="dayToday" class="secondary" type="button">今日 · วันนี้</button><button id="dayTomorrow" class="secondary" type="button">明日 · พรุ่งนี้</button></div>
+      <div class="quick-days"><button id="dayTomorrow" class="secondary" type="button">明日 · พรุ่งนี้</button><button id="dayAfter" class="secondary" type="button">明後日 · มะรืน</button></div>
       <div id="e-date" class="err hidden">日付を選択 · เลือกวันที่</div>
     </div>
 
@@ -178,7 +178,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     });
   }
 
-  // Quick dates under the picker: today and tomorrow (the school's own date, as the server reports it).
+  // Quick dates under the picker: tomorrow and the day after (the school's own date, as the server reports it).
   function setQuickDate(offset) {
     const base = state.today || todayBangkok();
     const d = new Date(base + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + offset);
@@ -481,8 +481,8 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     }
   }
   $('form').addEventListener('submit', onSubmit);
-  $('dayToday').addEventListener('click', () => setQuickDate(0));
   $('dayTomorrow').addEventListener('click', () => setQuickDate(1));
+  $('dayAfter').addEventListener('click', () => setQuickDate(2));
   $('form').addEventListener('input', () => { touched = true; });
   $('form').addEventListener('change', () => { touched = true; });
   addManualChild();
