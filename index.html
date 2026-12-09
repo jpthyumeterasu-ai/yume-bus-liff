@@ -31,7 +31,7 @@ label.opt[data-k]::before{content:attr(data-k);order:1;flex:none;width:42px;heig
 #linkedChildren{display:grid;gap:10px}#linkedChildren label.opt{min-height:0;padding:16px 18px;border-radius:24px}#linkedChildren label.opt>span{font-size:20px;line-height:1.3}#linkedChildren label.opt>span .sub{font-size:12px;opacity:.9}
 #linkedChildren label.opt:has(input:checked){padding:15px 17px;border:2px solid var(--ink);color:#fff;background:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(165deg,#1049B0 0%,#0A2F78 100%)}#linkedChildren label.opt:has(input:checked) .sub{color:rgba(255,255,255,.88)}#linkedChildren label.opt input:checked{background-color:#fff;border-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F3F94' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
 .child-entry{display:grid;gap:11px;min-width:0;padding:15px;border:var(--hair);border-radius:22px;background:var(--cream)}.child-entry label{font-size:14px;font-weight:700}.child-entry label input,.child-entry label select{display:block;margin-top:5px}#manualChildren{display:grid;gap:12px;counter-reset:child}#manualChildren .child-entry{counter-increment:child}#manualChildren .child-entry>strong{font-size:14px;color:var(--ink)}#manualChildren .child-entry>strong::before{content:counter(child);display:inline-grid;place-items:center;width:24px;height:24px;margin-right:7px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px}#manualFields>label{font-size:14px;font-weight:700}
-button{min-height:48px;padding:11px 18px;border:var(--hair);border-radius:999px;font-size:15px;font-weight:900;line-height:1.5;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}button:hover{filter:brightness(.97)}button:active{transform:translateY(1px)}button:disabled{background:#E9ECF2;color:#6B7486;border-color:#A8B0C0;cursor:wait}.secondary{width:100%;background:#fff;color:var(--ink)}.span-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chip-opt{position:relative;display:flex;min-height:64px;cursor:pointer}.chip-opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.chip-opt span{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;padding:8px 14px;border:var(--hair);border-radius:999px;background:#fff;font-size:18px;font-weight:900;line-height:1.3;text-align:center}.chip-opt small{font-size:12px;font-weight:500;color:var(--muted)}.chip-opt:has(input:checked) span{background:var(--blue);border-color:var(--blue);color:#fff}.chip-opt:has(input:checked) small{color:rgba(255,255,255,.85)}.chip-opt:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px;border-radius:999px}#spanNote{white-space:pre-line}#spanNote:empty{display:none}.multi-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--cream);border:var(--hair);border-radius:22px}.multi-summary strong{font-size:15px;line-height:1.5;overflow-wrap:anywhere}.multi-summary .secondary{width:auto;min-height:40px;font-size:13px;padding:0 14px}#multiPage{display:flex;flex-direction:column;gap:12px}#multiPage>.q::before{content:"DAYS"}.date-chips{display:flex;flex-wrap:wrap;gap:8px}.date-chip{width:auto;min-height:40px;padding:0 14px;border:var(--hair);border-radius:999px;background:#fff;font:inherit;font-size:14px;font-weight:900;color:var(--ink);cursor:pointer}
+button{min-height:48px;padding:11px 18px;border:var(--hair);border-radius:999px;font-size:15px;font-weight:900;line-height:1.5;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}button:hover{filter:brightness(.97)}button:active{transform:translateY(1px)}button:disabled{background:#E9ECF2;color:#6B7486;border-color:#A8B0C0;cursor:wait}.secondary{width:100%;background:#fff;color:var(--ink)}.span-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chip-opt{position:relative;display:flex;min-height:64px;cursor:pointer}.chip-opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.chip-opt span{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;padding:8px 14px;border:var(--hair);border-radius:999px;background:#fff;font-size:18px;font-weight:900;line-height:1.3;text-align:center}.chip-opt small{font-size:12px;font-weight:500;color:var(--muted)}.chip-opt:has(input:checked) span{background:var(--blue);border-color:var(--blue);color:#fff}.chip-opt:has(input:checked) small{color:rgba(255,255,255,.85)}.chip-opt:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px;border-radius:999px}#spanNote{white-space:pre-line}#spanNote:empty{display:none}.multi-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--cream);border:var(--hair);border-radius:22px}.multi-summary strong{font-size:15px;line-height:1.5;overflow-wrap:anywhere}.multi-summary .secondary{width:auto;min-height:40px;font-size:13px;padding:0 14px}#multiPage,#sumPage{display:flex;flex-direction:column;gap:12px}#multiPage>.q::before{content:"DAYS"}#sumPage>.q::before{content:"CHECK"}.sum-row{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:10px 0;border-top:1px dashed var(--ink)}.sum-row:first-child{border-top:0}.sum-k{font-weight:900;font-size:13px;line-height:1.3}.sum-k .sub{display:block}.sum-v{font-weight:900;font-size:16px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}.date-chips{display:flex;flex-wrap:wrap;gap:8px}.date-chip{width:auto;min-height:40px;padding:0 14px;border:var(--hair);border-radius:999px;background:#fff;font:inherit;font-size:14px;font-weight:900;color:var(--ink);cursor:pointer}
 #submit{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;font-size:18px;background:var(--blue);color:#fff;border:var(--hair);box-shadow:0 4px 0 var(--ink)}#submit::after{content:"\2192";display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--blue);font-size:15px;line-height:1}#submit:disabled{box-shadow:none;background:#6F86B8;color:#fff}
 .note{margin:0;font-size:13px;color:var(--muted);line-height:1.65;overflow-wrap:anywhere}.warn,.ok{padding:15px;border:var(--hair);border-radius:22px;background:var(--warn-bg);color:var(--warn);font-size:14px;line-height:1.75;overflow-wrap:anywhere}.ok{background:var(--blue-bg);color:var(--ink)}#manualFields>.warn{margin:0;padding:12px 14px;font-size:12.5px;border-radius:16px}
 #cutoffNote:not(:empty){padding:10px 16px;border:var(--hair);border-radius:24px;background:transparent;color:var(--ink);font-size:12px}#cutoffNote:not(:empty)::before{content:"CUT-OFF  ";font:700 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.1em;color:var(--blue)}#cutoffNote:empty{display:none}
@@ -141,6 +141,15 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     <button id="mBack" class="secondary" type="button">戻る · กลับ</button>
   </div>
 
+  <!-- Summary before sending -->
+  <div id="sumPage" class="card hidden">
+    <div class="q">内容の確認<span class="sub">ตรวจสอบก่อนส่ง</span></div>
+    <div id="sumRows"></div>
+    <p class="note">この内容でよろしければ「送信」を押してください。<br>ถ้าข้อมูลถูกต้อง กด「ส่ง」</p>
+    <button id="sumOk" type="button">送信 · ส่ง</button>
+    <button id="sumBack" class="secondary" type="button">戻って直す · กลับไปแก้</button>
+  </div>
+
   <!-- Result -->
   <div id="result" class="hidden" role="status" aria-live="polite"></div>
   <p class="footer"><span class="footer-brand">YUME BUS · ゆめてらす</span>締切後・お急ぎの場合は園へお電話ください。<br>กรณีเลยเวลาปิดรับหรือเร่งด่วน โปรดโทรหาโรงเรียน</p>
@@ -150,7 +159,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
   // ==== Fill these two values (see README.md) ====
   // Stamped with a build id when the page is published to GitHub Pages ('dev' = local copy, no check). LINE's browser may keep an old
   // copy of this page; on open, the page asks the server for the newest copy and reloads itself once if the build id differs.
-  const BUILD = '20261209120043';
+  const BUILD = '20261209133300';
   (async function selfUpdate() {
     try {
       if (BUILD === 'dev' || typeof fetch !== 'function') return;
@@ -505,16 +514,40 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     if (many ? !multi : (!date || !$('date').checkValidity())) { show('e-date', true); ok = false; }
     if (!typeEl) { show('e-type', true); ok = false; }
     if (!ok) return;
+    pending = { items, picked, type: typeEl.value, note: $('note').value };
+    openSummary();
+  }
 
+  // The parent sees what will be sent and presses send once more (or goes back to fix it).
+  let pending = null;
+  function openSummary() {
+    const { items, picked, type, note } = pending;
+    const names = state.linked.filter(c => picked.some(p => p.studentId === c.id)).map(c => c.name).join('、');
+    const dates = multi && spanKind() === 'many'
+      ? (multi.kind === 'range' ? jaDate(multi.start) + ' 〜 ' + jaDate(multi.end) + '（土日・休園日を除く · ไม่รวมเสาร์-อาทิตย์/วันหยุด）'
+        : multi.dates.map(jaDate).join('、') + '（' + multi.dates.length + '日 · ' + multi.dates.length + ' วัน）')
+      : jaDate(items[0].date);
+    const rows = [['お子さま', 'ลูก', names], ['日付', 'วันที่', dates], ['内容', 'รายการ', TYPE_LABEL[type]]];
+    if (note.trim()) rows.push(['備考', 'หมายเหตุ', note.trim()]);
+    $('sumRows').innerHTML = rows.map(r => '<div class="sum-row"><div class="sum-k">' + r[0] + '<span class="sub">' + r[1] + '</span></div><div class="sum-v">' + escapeHtml(r[2]) + '</div></div>').join('');
+    show('form', false); show('sumPage', true);
+    scrollTop();
+  }
+  function closeSummary() { show('sumPage', false); show('form', true); scrollTop(); }
+
+  async function sendPending() {
+    const { items, picked, type, note } = pending;
+    const date = items[0].date, typedChildren = [];
+    show('sumPage', false); show('form', true);
     $('submit').disabled = true;
     const done = [];
     try {
       await liffReady; // the form may have been drawn from the saved copy before LINE login finished
       const list = items.length > 1 ? items.map(it => it.date) : null;
-      await echoRequest(date, items[0].endDate, typeEl.value, picked.length, list);
+      await echoRequest(date, items[0].endDate, type, picked.length, list);
       let r;
       for (const it of items) {
-        const payload = { action: 'submit_manual', idToken: liff.getIDToken(), date: it.date, endDate: it.endDate, type: typeEl.value, note: $('note').value,
+        const payload = { action: 'submit_manual', idToken: liff.getIDToken(), date: it.date, endDate: it.endDate, type, note,
           parentName: '', children: picked };
         try { r = await call(payload); } catch (e) { if (!done.length) throw e; r = { ok: false, error: 'network' }; }
         if (!r.ok) break;
@@ -532,7 +565,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
           notification: done.every(x => x.notification === 'accepted') ? 'accepted' : 'failed',
           status: done.every(x => x.status === 'withdrawn') ? 'withdrawn' : done[0].status });
       }
-      if (!showOutcome(r, names, date, typeEl.value, items[0].endDate, items.length > 1 ? items.map(it => it.date).join(', ') : '')) return;
+      if (!showOutcome(r, names, date, type, items[0].endDate, items.length > 1 ? items.map(it => it.date).join(', ') : '')) return;
     } catch (e) {
       if (e.message === 'not_linked') clearCache();
       $('e-submit').textContent = e.message === 'not_linked'
@@ -638,6 +671,8 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
   $('mAddBtn').addEventListener('click', addPickedDate);
   $('mOk').addEventListener('click', confirmMulti);
   $('mBack').addEventListener('click', backMulti);
+  $('sumOk').addEventListener('click', sendPending);
+  $('sumBack').addEventListener('click', closeSummary);
   addManualChild();
   $('addChild').addEventListener('click', addManualChild);
   $('showManual').addEventListener('click', () => setMode('register'));
