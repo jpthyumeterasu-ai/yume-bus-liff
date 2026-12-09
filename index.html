@@ -31,7 +31,7 @@ label.opt[data-k]::before{content:attr(data-k);order:1;flex:none;width:42px;heig
 #linkedChildren{display:grid;gap:10px}#linkedChildren label.opt{min-height:0;padding:16px 18px;border-radius:24px}#linkedChildren label.opt>span{font-size:20px;line-height:1.3}#linkedChildren label.opt>span .sub{font-size:12px;opacity:.9}
 #linkedChildren label.opt:has(input:checked){padding:15px 17px;border:2px solid var(--ink);color:#fff;background:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(165deg,#1049B0 0%,#0A2F78 100%)}#linkedChildren label.opt:has(input:checked) .sub{color:rgba(255,255,255,.88)}#linkedChildren label.opt input:checked{background-color:#fff;border-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F3F94' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
 .child-entry{display:grid;gap:11px;min-width:0;padding:15px;border:var(--hair);border-radius:22px;background:var(--cream)}.child-entry label{font-size:14px;font-weight:700}.child-entry label input,.child-entry label select{display:block;margin-top:5px}#manualChildren{display:grid;gap:12px;counter-reset:child}#manualChildren .child-entry{counter-increment:child}#manualChildren .child-entry>strong{font-size:14px;color:var(--ink)}#manualChildren .child-entry>strong::before{content:counter(child);display:inline-grid;place-items:center;width:24px;height:24px;margin-right:7px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px}#manualFields>label{font-size:14px;font-weight:700}
-button{min-height:48px;padding:11px 18px;border:var(--hair);border-radius:999px;font-size:15px;font-weight:900;line-height:1.5;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}button:hover{filter:brightness(.97)}button:active{transform:translateY(1px)}button:disabled{background:#E9ECF2;color:#6B7486;border-color:#A8B0C0;cursor:wait}.secondary{width:100%;background:#fff;color:var(--ink)}.span-row{display:flex;flex-wrap:wrap;gap:8px}.chip-opt{position:relative;display:inline-flex;min-height:46px;cursor:pointer}.chip-opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.chip-opt span{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 14px;border:var(--hair);border-radius:999px;background:#fff;font-size:14px;font-weight:900;line-height:1.25;text-align:center}.chip-opt small{font-size:10.5px;font-weight:500;color:var(--muted)}.chip-opt:has(input:checked) span{background:var(--blue);border-color:var(--blue);color:#fff}.chip-opt:has(input:checked) small{color:rgba(255,255,255,.85)}.chip-opt:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px;border-radius:999px}#spanNote{white-space:pre-line}#spanNote:empty{display:none}
+button{min-height:48px;padding:11px 18px;border:var(--hair);border-radius:999px;font-size:15px;font-weight:900;line-height:1.5;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}button:hover{filter:brightness(.97)}button:active{transform:translateY(1px)}button:disabled{background:#E9ECF2;color:#6B7486;border-color:#A8B0C0;cursor:wait}.secondary{width:100%;background:#fff;color:var(--ink)}.span-row{display:flex;flex-wrap:wrap;gap:8px}.chip-opt{position:relative;display:inline-flex;min-height:46px;cursor:pointer}.chip-opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.chip-opt span{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 14px;border:var(--hair);border-radius:999px;background:#fff;font-size:14px;font-weight:900;line-height:1.25;text-align:center}.chip-opt small{font-size:10.5px;font-weight:500;color:var(--muted)}.chip-opt:has(input:checked) span{background:var(--blue);border-color:var(--blue);color:#fff}.chip-opt:has(input:checked) small{color:rgba(255,255,255,.85)}.chip-opt:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px;border-radius:999px}#spanNote{white-space:pre-line}#spanNote:empty{display:none}.multi-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--cream);border:var(--hair);border-radius:22px}.multi-summary strong{font-size:15px;line-height:1.5;overflow-wrap:anywhere}.multi-summary .secondary{width:auto;min-height:40px;font-size:13px;padding:0 14px}#multiPage{display:flex;flex-direction:column;gap:12px}#multiPage>.q::before{content:"DAYS"}.date-chips{display:flex;flex-wrap:wrap;gap:8px}.date-chip{width:auto;min-height:40px;padding:0 14px;border:var(--hair);border-radius:999px;background:#fff;font:inherit;font-size:14px;font-weight:900;color:var(--ink);cursor:pointer}
 #submit{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;font-size:18px;background:var(--blue);color:#fff;border:var(--hair);box-shadow:0 4px 0 var(--ink)}#submit::after{content:"\2192";display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--blue);font-size:15px;line-height:1}#submit:disabled{box-shadow:none;background:#6F86B8;color:#fff}
 .note{margin:0;font-size:13px;color:var(--muted);line-height:1.65;overflow-wrap:anywhere}.warn,.ok{padding:15px;border:var(--hair);border-radius:22px;background:var(--warn-bg);color:var(--warn);font-size:14px;line-height:1.75;overflow-wrap:anywhere}.ok{background:var(--blue-bg);color:var(--ink)}#manualFields>.warn{margin:0;padding:12px 14px;font-size:12.5px;border-radius:16px}
 #cutoffNote:not(:empty){padding:10px 16px;border:var(--hair);border-radius:24px;background:transparent;color:var(--ink);font-size:12px}#cutoffNote:not(:empty)::before{content:"CUT-OFF  ";font:700 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.1em;color:var(--blue)}#cutoffNote:empty{display:none}
@@ -75,13 +75,10 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       <label class="q" for="date">日付<span class="sub">วันที่</span></label>
       <input id="date" type="date" required>
       <div class="span-row" role="radiogroup" aria-label="期間 · ระยะเวลา">
-        <label class="chip-opt"><input type="radio" name="span" value="1" checked><span>1日<small>วันเดียว</small></span></label>
-        <label class="chip-opt"><input type="radio" name="span" value="2"><span>2日<small>2 วัน</small></span></label>
-        <label class="chip-opt"><input type="radio" name="span" value="3"><span>3日<small>3 วัน</small></span></label>
-        <label class="chip-opt"><input type="radio" name="span" value="7"><span>1週間<small>1 สัปดาห์</small></span></label>
-        <label class="chip-opt"><input type="radio" name="span" value="custom"><span>日付を選ぶ<small>เลือกวันสุดท้าย</small></span></label>
+        <label class="chip-opt"><input type="radio" name="span" value="one" checked><span>1日<small>วันเดียว</small></span></label>
+        <label class="chip-opt"><input type="radio" name="span" value="many"><span>複数日<small>หลายวัน</small></span></label>
       </div>
-      <input id="endDate" type="date" class="hidden" aria-label="最終日 · วันสุดท้าย">
+      <div id="multiSummary" class="multi-summary hidden"><strong id="multiText"></strong><button id="multiEdit" class="secondary" type="button">変更 · แก้ไข</button></div>
       <p id="spanNote" class="note"></p>
       <div id="e-date" class="err hidden">日付を選択 · เลือกวันที่</div>
     </div>
@@ -118,6 +115,32 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
 
   </form>
 
+  <!-- Several days: a page of its own, opened when "複数日" is chosen -->
+  <div id="multiPage" class="card hidden">
+    <div class="q">複数日を選ぶ<span class="sub">เลือกวันที่หยุดหลายวัน</span></div>
+    <div class="span-row" role="radiogroup" aria-label="種類 · แบบ">
+      <label class="chip-opt"><input type="radio" name="mkind" value="range" checked><span>連続した日<small>วันติดกัน</small></span></label>
+      <label class="chip-opt"><input type="radio" name="mkind" value="separate"><span>別々の日<small>แยกวัน</small></span></label>
+    </div>
+    <div id="mRange">
+      <label for="mStart">はじめの日 · วันแรก</label>
+      <input id="mStart" type="date">
+      <label for="mEnd">さいごの日 · วันสุดท้าย</label>
+      <input id="mEnd" type="date">
+      <p class="note">土日・休園日は自動で除きます<br>ข้ามเสาร์-อาทิตย์และวันหยุดให้อัตโนมัติ</p>
+    </div>
+    <div id="mSeparate" class="hidden">
+      <label for="mAdd">日付を1つずつ追加 · เพิ่มทีละวัน</label>
+      <input id="mAdd" type="date">
+      <button id="mAddBtn" class="secondary" type="button">＋ 追加 · เพิ่มวันนี้</button>
+      <div id="mList" class="date-chips"></div>
+      <p class="note">日ごとに別の申請として送られます。<br>ส่งเป็นคำขอแยกตามวัน</p>
+    </div>
+    <div id="e-multi" class="err hidden"></div>
+    <button id="mOk" type="button">決定 · ตกลง</button>
+    <button id="mBack" class="secondary" type="button">戻る · กลับ</button>
+  </div>
+
   <!-- Result -->
   <div id="result" class="hidden" role="status" aria-live="polite"></div>
   <p class="footer"><span class="footer-brand">YUME BUS · ゆめてらす</span>締切後・お急ぎの場合は園へお電話ください。<br>กรณีเลยเวลาปิดรับหรือเร่งด่วน โปรดโทรหาโรงเรียน</p>
@@ -147,7 +170,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       await liff.sendMessages([{ type: 'text', text: lines.join('\n') }]);
     } catch (_) { /* nothing to do */ }
   }
-  const echoRequest = (date, endDate, typeKey, count) => echo(['【バス変更のご連絡】', '■ 日付：' + jaDate(date) + (endDate ? '〜' + jaDate(endDate) : ''), '■ 内容：' + TYPE_LABEL[typeKey], '■ お子さま：' + count + '名']);
+  const echoRequest = (date, endDate, typeKey, count, dates) => echo(['【バス変更のご連絡】', '■ 日付：' + (dates && dates.length > 1 ? dates.map(jaDate).join('、') : jaDate(date) + (endDate ? '〜' + jaDate(endDate) : '')), '■ 内容：' + TYPE_LABEL[typeKey], '■ お子さま：' + count + '名']);
   const $ = (id) => document.getElementById(id);
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
@@ -186,25 +209,92 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     });
   }
 
-  // One day or several days in a row: 1 / 2 / 3 days, a week, or until a chosen last day. The server keeps only the days the bus runs
-  // (Saturdays, Sundays and school holidays are left out), so a week from Monday is five days.
-  const spanKind = () => { const el = document.querySelector('input[name=span]:checked'); return el ? el.value : '1'; };
-  function addDays(ymd, n) {
-    const d = new Date(String(ymd) + 'T00:00:00Z');
-    d.setUTCDate(d.getUTCDate() + n);
-    return d.toISOString().slice(0, 10);
-  }
-  function spanEnd() {
-    const kind = spanKind(), start = $('date').value;
-    if (kind === 'custom') return $('endDate').value || '';
-    return start ? addDays(start, Number(kind) - 1) : '';
-  }
+  // One day, or several days chosen on a page of their own: days in a row (one request for the whole period; the server keeps only the
+  // days the bus runs) or separate days (one request per day). `multi` holds what was confirmed on that page.
+  let multi = null; // { kind: 'range', start, end } | { kind: 'separate', dates: [...] }
+  let draft = { kind: 'range', dates: [] };
+  const YMD = /^\d{4}-\d{2}-\d{2}$/;
+  const spanKind = () => { const el = document.querySelector('input[name=span]:checked'); return el && el.value === 'many' ? 'many' : 'one'; };
+  const multiText = (m) => (m.kind === 'range' ? jaDate(m.start) + ' 〜 ' + jaDate(m.end) : m.dates.map(jaDate).join('、'));
+  const scrollTop = () => { try { if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0); } catch (_) { /* nothing to do */ } };
   function refreshSpan() {
-    const kind = spanKind(), start = $('date').value, end = spanEnd();
-    show('endDate', kind === 'custom');
-    if (kind === 'custom' && start) $('endDate').min = start;
-    $('spanNote').textContent = kind === '1' || !start || !end || end <= start ? ''
-      : jaDate(start) + ' 〜 ' + jaDate(end) + '\n土日・休園日は自動で除きます · ข้ามเสาร์-อาทิตย์และวันหยุดให้อัตโนมัติ';
+    const many = spanKind() === 'many' && !!multi;
+    show('multiSummary', many);
+    show('date', !many);
+    $('multiText').textContent = many ? multiText(multi) : '';
+    $('spanNote').textContent = !many ? ''
+      : multi.kind === 'range' ? '土日・休園日は自動で除きます · ข้ามเสาร์-อาทิตย์และวันหยุดให้อัตโนมัติ'
+      : multi.dates.length + '件の申請に分けて送ります · ส่งแยกเป็น ' + multi.dates.length + ' คำขอ';
+  }
+  function setMKind(kind) {
+    draft.kind = kind;
+    document.querySelectorAll('input[name=mkind]').forEach((i) => { i.checked = i.value === kind; });
+    show('mRange', kind === 'range');
+    show('mSeparate', kind === 'separate');
+    show('e-multi', false);
+  }
+  function renderDates() {
+    const box = $('mList');
+    box.replaceChildren();
+    draft.dates.forEach((d) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'date-chip'; b.textContent = jaDate(d) + ' ✕';
+      b.addEventListener('click', () => { draft.dates = draft.dates.filter((x) => x !== d); renderDates(); });
+      box.appendChild(b);
+    });
+  }
+  function openMulti() {
+    draft = { kind: multi ? multi.kind : 'range', dates: multi && multi.dates ? multi.dates.slice() : [] };
+    $('mStart').value = multi && multi.start ? multi.start : $('date').value;
+    $('mEnd').value = multi && multi.end ? multi.end : '';
+    $('mAdd').value = '';
+    setMKind(draft.kind);
+    renderDates();
+    show('form', false); show('multiPage', true);
+    scrollTop();
+  }
+  function closeMulti() { show('multiPage', false); show('form', true); refreshSpan(); scrollTop(); }
+  function addPickedDate() {
+    const d = $('mAdd').value, min = $('date').min || '';
+    show('e-multi', false);
+    if (!YMD.test(d) || (min && d < min)) { return multiError('日付を選択 · เลือกวันที่'); }
+    if (draft.dates.length >= 31) { return multiError('31日までです · เลือกได้ไม่เกิน 31 วัน'); }
+    if (!draft.dates.includes(d)) draft.dates = draft.dates.concat(d).sort();
+    $('mAdd').value = '';
+    renderDates();
+  }
+  function multiError(text) { $('e-multi').textContent = text; show('e-multi', true); }
+  function confirmMulti() {
+    const min = $('date').min || '';
+    if (draft.kind === 'range') {
+      const start = $('mStart').value, end = $('mEnd').value;
+      if (!YMD.test(start) || !YMD.test(end) || (min && start < min)) { return multiError('はじめの日とさいごの日を選択 · เลือกวันแรกและวันสุดท้าย'); }
+      if (end < start) { return multiError('さいごの日ははじめの日より後にしてください · วันสุดท้ายต้องไม่ก่อนวันแรก'); }
+      multi = { kind: 'range', start, end };
+      $('date').value = start;
+    } else {
+      if (!draft.dates.length) { return multiError('日付を追加してください · เพิ่มวันอย่างน้อย 1 วัน'); }
+      multi = { kind: 'separate', dates: draft.dates.slice() };
+      $('date').value = draft.dates[0];
+    }
+    ['e-date', 'e-submit'].forEach((id) => show(id, false));
+    closeMulti();
+  }
+  function backMulti() {
+    if (!multi) document.querySelectorAll('input[name=span]').forEach((i) => { i.checked = i.value === 'one'; });
+    closeMulti();
+  }
+  function onSpanChange() {
+    if (spanKind() === 'many') { openMulti(); return; }
+    multi = null; refreshSpan();
+  }
+  // What the form will send: one item per request (a period in a row is one item, separate days are one item each).
+  function planItems() {
+    if (spanKind() === 'many' && multi) {
+      if (multi.kind === 'range') return [{ date: multi.start, endDate: multi.end > multi.start ? multi.end : '' }];
+      return multi.dates.map((d) => ({ date: d, endDate: '' }));
+    }
+    return [{ date: $('date').value, endDate: '' }];
   }
 
   function setSelectOptions(select, placeholder, values) {
@@ -304,6 +394,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     renderRecent(data.recent);
     $('date').min = data.testModeDate && data.testModeDate < data.today ? data.testModeDate : data.today;
     $('date').value = data.today;
+    ['mStart', 'mEnd', 'mAdd'].forEach((id) => { $(id).min = $('date').min; });
     $('cutoffNote').textContent = data.testIgnoreCutoff
       ? 'テスト中：締切時刻の制限はありません。架空の情報のみ入力してください。· ช่วงทดสอบ ส่งได้ทุกเวลา กรุณาใช้ข้อมูลสมมติเท่านั้น'
       : '当日の締切：朝便 ' + data.cutoffMorning + '／帰り便 ' + data.cutoffAfternoon + '（締切後はお電話ください）· ปิดรับของวันนั้น: เช้า ' + data.cutoffMorning + ' / กลับ ' + data.cutoffAfternoon;
@@ -386,29 +477,46 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     ev.preventDefault();
     if (mode === 'register') { await submitRegistration(); return; }
     ['e-manual', 'e-date', 'e-type', 'e-submit'].forEach((id) => show(id, false));
-    const date = $('date').value;
+    const items = planItems();
+    const many = spanKind() === 'many';
+    const date = items[0].date;
     const typeEl = document.querySelector('input[name=type]:checked');
     let ok = true;
     const picked = [...document.querySelectorAll('#linkedChildren input:checked')].map(i => ({ studentId: i.value }));
     const typedChildren = [];
     ['e-linked'].forEach((id) => show(id, false));
     if (!picked.length) { show('e-linked', true); ok = false; }
-    if (!date || !$('date').checkValidity()) { show('e-date', true); ok = false; }
-    const endDate = spanEnd();
-    if (spanKind() === 'custom' && (!endDate || endDate < date)) { show('e-date', true); ok = false; }
+    if (many ? !multi : (!date || !$('date').checkValidity())) { show('e-date', true); ok = false; }
     if (!typeEl) { show('e-type', true); ok = false; }
     if (!ok) return;
 
     $('submit').disabled = true;
+    const done = [];
     try {
       await liffReady; // the form may have been drawn from the saved copy before LINE login finished
-      const last = endDate && endDate !== date ? endDate : '';
-      await echoRequest(date, last, typeEl.value, picked.length);
-      const payload = { action: 'submit_manual', idToken: liff.getIDToken(), date, endDate: last, type: typeEl.value, note: $('note').value,
-        parentName: '', children: picked };
-      const r = await call(payload);
+      const list = items.length > 1 ? items.map(it => it.date) : null;
+      await echoRequest(date, items[0].endDate, typeEl.value, picked.length, list);
+      let r;
+      for (const it of items) {
+        const payload = { action: 'submit_manual', idToken: liff.getIDToken(), date: it.date, endDate: it.endDate, type: typeEl.value, note: $('note').value,
+          parentName: '', children: picked };
+        try { r = await call(payload); } catch (e) { if (!done.length) throw e; r = { ok: false, error: 'network' }; }
+        if (!r.ok) break;
+        done.push(r);
+      }
       const names = state.linked.filter(c => picked.some(p => p.studentId === c.id)).map(c => c.name).concat(typedChildren.map(c => c.name)).join('、');
-      if (!showOutcome(r, names, date, typeEl.value, last)) return;
+      if (done.length && done.length < items.length) { // some days went through and a later one did not: say exactly which
+        showResult('一部のみ受け付けました。<br>受付済み：' + escapeHtml(done.map(x => jaDate(x.date)).join('、')) + '<br>残りは送信できませんでした。お電話でご連絡ください。<br>'
+          + 'รับเรื่องแล้วบางวัน: ' + escapeHtml(done.map(x => x.date).join(', ')) + '<br>วันที่เหลือส่งไม่สำเร็จ โปรดโทรหาโรงเรียน'
+          + (state.schoolPhone ? '<br><a class="tel" href="tel:' + escapeHtml(state.schoolPhone.replace(/[^0-9+]/g, '')) + '">' + escapeHtml(state.schoolPhone) + '</a>' : ''), 'warn');
+        return;
+      }
+      if (items.length > 1) {
+        r = Object.assign({}, done[done.length - 1], { date: undefined, rejected: [...new Set(done.flatMap(x => x.rejected || []))],
+          notification: done.every(x => x.notification === 'accepted') ? 'accepted' : 'failed',
+          status: done.every(x => x.status === 'withdrawn') ? 'withdrawn' : done[0].status });
+      }
+      if (!showOutcome(r, names, date, typeEl.value, items[0].endDate, items.length > 1 ? items.map(it => it.date).join(', ') : '')) return;
     } catch (e) {
       if (e.message === 'not_linked') clearCache();
       $('e-submit').textContent = e.message === 'not_linked'
@@ -422,9 +530,9 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
   }
 
   // Shows the result page for a submit_manual answer. Returns false when a message about the problem was shown instead.
-  function showOutcome(r, names, date, typeKey, endDate) {
+  function showOutcome(r, names, date, typeKey, endDate, whenText) {
       date = r.date || date; endDate = r.endDate !== undefined ? r.endDate : endDate;
-      const when = date + (endDate ? ' 〜 ' + endDate : '');
+      const when = whenText || (date + (endDate ? ' 〜 ' + endDate : ''));
       if (!r.ok) {
         if (r.error === 'not_registered') {
           showResult('選んだお子さまは、変更先の便の利用登録がありません。お電話でご連絡ください。<br>เด็กที่เลือกไม่ได้ลงทะเบียนใช้บัสรอบที่ขอเปลี่ยน โปรดโทรหาโรงเรียน'
@@ -507,8 +615,13 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     }
   }
   $('form').addEventListener('submit', onSubmit);
-  $('form').addEventListener('input', () => { touched = true; refreshSpan(); });
-  $('form').addEventListener('change', () => { touched = true; refreshSpan(); });
+  $('form').addEventListener('input', () => { touched = true; });
+  $('form').addEventListener('change', (ev) => { touched = true; if (ev.target && ev.target.name === 'span') onSpanChange(); });
+  $('multiEdit').addEventListener('click', openMulti);
+  $('multiPage').addEventListener('change', (ev) => { if (ev.target && ev.target.name === 'mkind') setMKind(ev.target.value); });
+  $('mAddBtn').addEventListener('click', addPickedDate);
+  $('mOk').addEventListener('click', confirmMulti);
+  $('mBack').addEventListener('click', backMulti);
   addManualChild();
   $('addChild').addEventListener('click', addManualChild);
   $('showManual').addEventListener('click', () => setMode('register'));
