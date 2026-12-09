@@ -229,6 +229,7 @@
         span.appendChild(sub); label.append(input, span); box.appendChild(label);
       });
       show('linkedCard', true); show('manualFields', false);
+      show('showManual', false); // no typing of other children for now: a linked account only sends for the children linked to it
       refreshTypeOptions();
       $('welcome').innerHTML = 'お子さまを選んで送信してください。<br>เลือกลูกแล้วกดส่ง';
     }
