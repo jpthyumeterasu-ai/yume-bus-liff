@@ -9,7 +9,10 @@
 <!-- Fonts load without blocking the first paint; text uses system fonts until they arrive. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&family=Noto+Sans+Thai:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&family=Noto+Sans+Thai:wght@400;500;700&display=swap"></noscript>
-<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<!-- Open the connections the page needs early; the LIFF SDK itself is loaded by the script below, after the saved form is drawn. -->
+<link rel="preconnect" href="https://static.line-scdn.net">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
   :root { --teal:#0E6B5C; --teal-bg:#E7F2ED; --ink:#263C35; --muted:#65736C; --line:#DCDDD4; --warn-bg:#FFF3D7; --warn:#674811; --err:#A32D2D; }
   * { box-sizing: border-box; }
@@ -96,10 +99,6 @@
       <label class="opt"><input type="radio" name="type" value="cancel_am"><span>朝便キャンセル<span class="sub">ยกเลิกเที่ยวเช้า</span></span></label>
       <label class="opt"><input type="radio" name="type" value="cancel_pm"><span>帰り便キャンセル（お迎え）<span class="sub">ยกเลิกเที่ยวกลับ (มารับเอง)</span></span></label>
       <label class="opt"><input type="radio" name="type" value="cancel_both"><span>朝・帰り両方キャンセル<span class="sub">ยกเลิกทั้งไปและกลับ</span></span></label>
-      <label class="opt"><input type="radio" name="type" value="to16"><span>帰り 14:00 → 16:00<span class="sub">ย้ายรอบกลับเป็น 16:00</span></span></label>
-      <label class="opt"><input type="radio" name="type" value="to14"><span>帰り 16:00 → 14:00<span class="sub">ย้ายรอบกลับเป็น 14:00</span></span></label>
-      <label class="opt"><input type="radio" name="type" value="undo_am"><span>朝便キャンセルの取り消し<span class="sub">ยกเลิกคำขอเดิม กลับมานั่งเที่ยวเช้า</span></span></label>
-      <label class="opt"><input type="radio" name="type" value="undo_pm"><span>帰り便キャンセルの取り消し<span class="sub">ยกเลิกคำขอเดิม กลับมานั่งเที่ยวกลับ</span></span></label>
       <div id="e-type" class="err hidden">1つ選択 · เลือก 1 ข้อ</div>
     </div>
 
@@ -247,6 +246,16 @@
   const CACHE_KEY = 'yume_form_v1';
   let touched = false; // the parent has started filling the form: do not redraw it under their finger
   let liffReady = Promise.resolve();
+  // The SDK no longer blocks the first paint: it is fetched while the saved form is already on screen.
+  function loadLiff() {
+    return new Promise((resolve, reject) => {
+      if (typeof liff !== 'undefined') { resolve(); return; }
+      const tag = document.createElement('script');
+      tag.charset = 'utf-8'; tag.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+      tag.onload = () => resolve(); tag.onerror = () => reject(new Error('liff_sdk_failed'));
+      document.head.appendChild(tag);
+    });
+  }
   function readCache() {
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
@@ -383,7 +392,7 @@
     }
     if (!drawn) { show('loading', true); $('loading').textContent = '読み込み中… · กำลังโหลด…'; }
     try {
-      liffReady = liff.init({ liffId: LIFF_ID });
+      liffReady = loadLiff().then(() => liff.init({ liffId: LIFF_ID }));
       await liffReady;
       if (!liff.isLoggedIn()) { liff.login(); return; }
       const data = await call({ action: 'init_manual', idToken: liff.getIDToken() });
