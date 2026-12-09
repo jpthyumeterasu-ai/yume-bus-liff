@@ -31,7 +31,7 @@ label.opt[data-k]::before{content:attr(data-k);order:1;flex:none;width:42px;heig
 #linkedChildren{display:grid;gap:10px}#linkedChildren label.opt{min-height:0;padding:16px 18px;border-radius:24px}#linkedChildren label.opt>span{font-size:20px;line-height:1.3}#linkedChildren label.opt>span .sub{font-size:12px;opacity:.9}
 #linkedChildren label.opt:has(input:checked){padding:15px 17px;border:2px solid var(--ink);color:#fff;background:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(165deg,#1049B0 0%,#0A2F78 100%)}#linkedChildren label.opt:has(input:checked) .sub{color:rgba(255,255,255,.88)}#linkedChildren label.opt input:checked{background-color:#fff;border-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F3F94' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
 .child-entry{display:grid;gap:11px;min-width:0;padding:15px;border:var(--hair);border-radius:22px;background:var(--cream)}.child-entry label{font-size:14px;font-weight:700}.child-entry label input,.child-entry label select{display:block;margin-top:5px}#manualChildren{display:grid;gap:12px;counter-reset:child}#manualChildren .child-entry{counter-increment:child}#manualChildren .child-entry>strong{font-size:14px;color:var(--ink)}#manualChildren .child-entry>strong::before{content:counter(child);display:inline-grid;place-items:center;width:24px;height:24px;margin-right:7px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px}#manualFields>label{font-size:14px;font-weight:700}
-button{min-height:48px;padding:11px 18px;border:var(--hair);border-radius:999px;font-size:15px;font-weight:900;line-height:1.5;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}button:hover{filter:brightness(.97)}button:active{transform:translateY(1px)}button:disabled{background:#E9ECF2;color:#6B7486;border-color:#A8B0C0;cursor:wait}.secondary{width:100%;background:#fff;color:var(--ink)}
+button{min-height:48px;padding:11px 18px;border:var(--hair);border-radius:999px;font-size:15px;font-weight:900;line-height:1.5;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}button:hover{filter:brightness(.97)}button:active{transform:translateY(1px)}button:disabled{background:#E9ECF2;color:#6B7486;border-color:#A8B0C0;cursor:wait}.secondary{width:100%;background:#fff;color:var(--ink)}.quick-days{display:flex;gap:10px}.quick-days .secondary{width:auto;flex:1;min-height:44px;font-size:14px}
 #submit{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;font-size:18px;background:var(--blue);color:#fff;border:var(--hair);box-shadow:0 4px 0 var(--ink)}#submit::after{content:"\2192";display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--blue);font-size:15px;line-height:1}#submit:disabled{box-shadow:none;background:#6F86B8;color:#fff}
 .note{margin:0;font-size:13px;color:var(--muted);line-height:1.65;overflow-wrap:anywhere}.warn,.ok{padding:15px;border:var(--hair);border-radius:22px;background:var(--warn-bg);color:var(--warn);font-size:14px;line-height:1.75;overflow-wrap:anywhere}.ok{background:var(--blue-bg);color:var(--ink)}#manualFields>.warn{margin:0;padding:12px 14px;font-size:12.5px;border-radius:16px}
 #cutoffNote:not(:empty){padding:10px 16px;border:var(--hair);border-radius:24px;background:transparent;color:var(--ink);font-size:12px}#cutoffNote:not(:empty)::before{content:"CUT-OFF  ";font:700 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.1em;color:var(--blue)}#cutoffNote:empty{display:none}
@@ -74,6 +74,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     <div class="card date-card">
       <label class="q" for="date">日付<span class="sub">วันที่</span></label>
       <input id="date" type="date" required>
+      <div class="quick-days"><button id="dayToday" class="secondary" type="button">今日 · วันนี้</button><button id="dayTomorrow" class="secondary" type="button">明日 · พรุ่งนี้</button></div>
       <div id="e-date" class="err hidden">日付を選択 · เลือกวันที่</div>
     </div>
 
@@ -177,6 +178,14 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     });
   }
 
+  // Quick dates under the picker: today and tomorrow (the school's own date, as the server reports it).
+  function setQuickDate(offset) {
+    const base = state.today || todayBangkok();
+    const d = new Date(base + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + offset);
+    $('date').value = d.toISOString().slice(0, 10);
+    ['e-date', 'e-submit'].forEach((id) => show(id, false));
+  }
+
   function setSelectOptions(select, placeholder, values) {
     select.replaceChildren();
     const first = document.createElement('option'); first.value = ''; first.textContent = placeholder;
@@ -253,6 +262,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
 
   function renderForm(data) {
     state.schoolPhone = data.schoolPhone;
+    state.today = data.today;
     state.enrollmentOptions = Array.isArray(data.enrollmentOptions) ? data.enrollmentOptions : [];
     if (!state.enrollmentOptions.length) throw new Error('missing_enrollment_options');
     [...$('manualChildren').children].forEach(fillEnrollment);
@@ -471,6 +481,8 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     }
   }
   $('form').addEventListener('submit', onSubmit);
+  $('dayToday').addEventListener('click', () => setQuickDate(0));
+  $('dayTomorrow').addEventListener('click', () => setQuickDate(1));
   $('form').addEventListener('input', () => { touched = true; });
   $('form').addEventListener('change', () => { touched = true; });
   addManualChild();
