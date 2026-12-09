@@ -125,6 +125,20 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     to16: '帰り 14:00→16:00', to14: '帰り 16:00→14:00', undo_am: '朝便キャンセルの取り消し', undo_pm: '帰り便キャンセルの取り消し'
   };
   const TRIP_LABEL = { am: '朝便', pm: '帰り便' };
+  // The parent's own words appear in the chat as their message (like any chat), before the school's reply arrives.
+  // Names are not included. Only inside the LINE app; any failure is ignored because the request does not depend on it.
+  const jaDate = (ymd) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+    if (!m) return String(ymd || '');
+    return (+m[2]) + '月' + (+m[3]) + '日（' + '日月火水木金土'.charAt(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()) + '）';
+  };
+  async function echo(lines) {
+    try {
+      if (typeof liff === 'undefined' || !liff.isInClient || !liff.isInClient()) return;
+      await liff.sendMessages([{ type: 'text', text: lines.join('\n') }]);
+    } catch (_) { /* nothing to do */ }
+  }
+  const echoRequest = (date, typeKey, count) => echo(['【バス変更のご連絡】', '■ 日付：' + jaDate(date), '■ 内容：' + TYPE_LABEL[typeKey], '■ お子さま：' + count + '名']);
   const $ = (id) => document.getElementById(id);
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
@@ -196,7 +210,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       label.textContent = text;
       const input = document.createElement(field === 'name' ? 'input' : 'select');
       input.dataset.field = field;
-      if (field === 'name') { input.type = 'text'; input.maxLength = max; input.autocomplete = 'off'; }
+      if (field === 'name') { input.type = 'text'; input.maxLength = max; input.autocomplete = 'off'; input.autocapitalize = 'characters'; input.addEventListener('input', () => upperName(input)); }
       if (field === 'branch') input.addEventListener('change', () => {
         entry.querySelector('[data-field="cls"]').value = '';
         fillEnrollment(entry);
@@ -214,9 +228,20 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     $('addChild').disabled = list.children.length >= 5;
   }
 
+  // English letters in a child's name become capitals as they are typed (Japanese is untouched), so "Haruki Kikuchi" and
+  // "HARUKI KIKUCHI" can never differ. The cursor stays where it was.
+  function upperName(input) {
+    const value = input.value, upper = value.toUpperCase();
+    if (upper === value) return;
+    const at = input.selectionStart;
+    input.value = upper;
+    try { if (typeof at === 'number') input.setSelectionRange(at, at); } catch (_) { /* no cursor to restore */ }
+  }
+
   function manualChildren() {
     return [...$('manualChildren').children].map(entry => Object.fromEntries(
-      [...entry.querySelectorAll('[data-field]')].map(input => [input.dataset.field, input.value.trim()])
+      [...entry.querySelectorAll('[data-field]')].map(input => [input.dataset.field,
+        input.dataset.field === 'name' ? input.value.trim().replace(/\s+/g, ' ').toUpperCase() : input.value.trim()])
     ));
   }
 
@@ -311,6 +336,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     $('submit').disabled = true;
     try {
       await liffReady;
+      await echo(['【お子さまの登録のご連絡】', '■ お子さま：' + typed.length + '名']);
       const r = await call({ action: 'register_child', idToken: liff.getIDToken(), parentName: $('parentName').value.trim(), children: typed });
       if (!r.ok) throw new Error(r.error || 'error');
       let html = '<strong>登録を受け付けました · รับเรื่องลงทะเบียนแล้ว</strong><br>スタッフが確認します。確認が終わると、フォームでお子さまを選んで送信できます。<br>เจ้าหน้าที่จะตรวจสอบ เมื่อเสร็จแล้วจะเลือกลูกในฟอร์มได้<br>' + escapeHtml(typed.map(c => c.name).join('、'));
@@ -343,6 +369,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     $('submit').disabled = true;
     try {
       await liffReady; // the form may have been drawn from the saved copy before LINE login finished
+      await echoRequest(date, typeEl.value, picked.length);
       const payload = { action: 'submit_manual', idToken: liff.getIDToken(), date, type: typeEl.value, note: $('note').value,
         parentName: '', children: picked };
       const r = await call(payload);
@@ -412,6 +439,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
         button.disabled = true; show('e-recent', false); // one press sends it: taking back a wrong tap must be quick
         try {
           const type = UNDO_OF[x.type];
+          await echo(['【ご連絡の取り消し】', '■ 日付：' + jaDate(x.date), '■ 内容：' + TYPE_LABEL[type], '■ お子さま：1名']);
           const r = await call({ action: 'submit_manual', idToken: liff.getIDToken(), date: x.date, type, note: '', parentName: '', children: [{ studentId: x.studentId }] });
           showOutcome(r, x.name, x.date, type);
         } catch (e) { show('e-recent', true); button.disabled = false; renderRecent(items); }
