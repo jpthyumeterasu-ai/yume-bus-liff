@@ -148,6 +148,22 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
 
 <script>
   // ==== Fill these two values (see README.md) ====
+  // Stamped with a build id when the page is published to GitHub Pages ('dev' = local copy, no check). LINE's browser may keep an old
+  // copy of this page; on open, the page asks the server for the newest copy and reloads itself once if the build id differs.
+  const BUILD = '20261209120043';
+  (async function selfUpdate() {
+    try {
+      if (BUILD === 'dev' || typeof fetch !== 'function') return;
+      const url = new URL(location.href);
+      const res = await fetch(url.origin + url.pathname + '?chk=' + Date.now(), { cache: 'no-store' });
+      const m = /const BUILD = '([^']+)'/.exec(await res.text());
+      if (!m || m[1] === BUILD || m[1] === 'dev') return;
+      if (sessionStorage.getItem('yume_reload') === m[1]) return; // once per version, never a loop
+      sessionStorage.setItem('yume_reload', m[1]);
+      url.searchParams.set('v', m[1]);
+      location.replace(url.toString());
+    } catch (_) { /* the form works with whatever copy is open */ }
+  })();
   const LIFF_ID = '2012979811-ISuBIZVC';
   const GAS_URL = 'https://script.google.com/macros/s/AKfycbyysY_gKhsWevbG3shgGnT1L5olb2lfBZJ9hReTjM2RvI_feVSd-QtUiDv4PJ9I6jjnOQ/exec';
   // ===============================================
