@@ -60,8 +60,15 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     <div id="linkedCard" class="card hidden">
       <div class="q">お子さまを選択<span class="sub">เลือกลูก</span></div>
       <div id="linkedChildren"></div>
-      <button id="showManual" class="secondary" type="button">別のお子さまを入力 · กรอกข้อมูลลูกคนอื่น (ยังไม่ได้ผูก)</button>
+      <button id="showManual" class="secondary" type="button">＋ お子さまを追加 · เพิ่มลูกอีกคน</button>
       <div id="e-linked" class="err hidden">お子さまを1人以上選択してください。<br>เลือกลูกอย่างน้อย 1 คน</div>
+    </div>
+
+    <div id="recentCard" class="card hidden">
+      <div class="q">送信済みの申請<span class="sub">คำขอที่ส่งไว้แล้ว</span></div>
+      <p class="note">間違えて送った場合は、ここから取り消せます。<br>ส่งผิดหรือเปลี่ยนใจ กดยกเลิกคำขอได้จากรายการนี้</p>
+      <div id="recentList"></div>
+      <div id="e-recent" class="err hidden">取り消しを送信できませんでした。お電話ください。<br>ส่งการยกเลิกไม่สำเร็จ โปรดโทรหาโรงเรียน</div>
     </div>
 
     <div class="card date-card">
@@ -98,12 +105,6 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     <button id="submit" type="submit">送信 · ส่ง</button>
     <div id="e-submit" class="err hidden" role="alert"></div>
 
-    <div id="recentCard" class="card hidden">
-      <div class="q">送信済みの申請<span class="sub">คำขอที่ส่งไว้แล้ว</span></div>
-      <p class="note">間違えて送った場合は、ここから取り消せます。<br>ส่งผิดหรือเปลี่ยนใจ กดยกเลิกคำขอได้จากรายการนี้</p>
-      <div id="recentList"></div>
-      <div id="e-recent" class="err hidden">取り消しを送信できませんでした。お電話ください。<br>ส่งการยกเลิกไม่สำเร็จ โปรดโทรหาโรงเรียน</div>
-    </div>
 
   </form>
 
@@ -224,7 +225,6 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
         span.appendChild(sub); label.append(input, span); box.appendChild(label);
       });
       show('linkedCard', true); show('manualFields', false);
-      show('showManual', false); // no typing of other children for now: a linked account only sends for the children linked to it
       refreshTypeOptions();
       $('welcome').innerHTML = 'お子さまを選んで送信してください。<br>เลือกลูกแล้วกดส่ง';
     }
