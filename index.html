@@ -159,7 +159,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
   // ==== Fill these two values (see README.md) ====
   // Stamped with a build id when the page is published to GitHub Pages ('dev' = local copy, no check). LINE's browser may keep an old
   // copy of this page; on open, the page asks the server for the newest copy and reloads itself once if the build id differs.
-  const BUILD = '20261209133300';
+  const BUILD = '20261214105651';
   (async function selfUpdate() {
     try {
       if (BUILD === 'dev' || typeof fetch !== 'function') return;
@@ -563,7 +563,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       if (items.length > 1) {
         r = Object.assign({}, done[done.length - 1], { date: undefined, rejected: [...new Set(done.flatMap(x => x.rejected || []))],
           notification: done.every(x => x.notification === 'accepted') ? 'accepted' : 'failed',
-          status: done.every(x => x.status === 'withdrawn') ? 'withdrawn' : done[0].status });
+          status: done.every(x => x.status === 'withdrawn') ? 'withdrawn' : done.every(x => x.status === 'applied') ? 'applied' : done.find(x => x.status === 'pending_review') ? 'pending_review' : done[0].status });
       }
       if (!showOutcome(r, names, date, type, items[0].endDate, items.length > 1 ? items.map(it => it.date).join(', ') : '')) return;
     } catch (e) {
@@ -599,6 +599,11 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       }
       if (r.status === 'withdrawn') { // it cancelled a request staff had not looked at yet: nothing is left to review
         showResult('<strong>取り消しました · ยกเลิกแล้ว</strong><br>先に送った申請を取り消しました。変更はありません。<br>ยกเลิกคำขอที่ส่งไว้ก่อนหน้าแล้ว ไม่มีการเปลี่ยนแปลง<br>' + escapeHtml(names) + '<br>' + escapeHtml(when) + '　' + TYPE_LABEL[typeKey], 'ok');
+        return true;
+      }
+      if (r.status === 'applied') { // a linked parent's cancel takes effect at once: nothing waits for staff
+        showResult('<strong>変更しました · เปลี่ยนแปลงแล้ว</strong><br>バスの変更を受け付けました。スタッフの確認は不要です。<br>บันทึกการเปลี่ยนแปลงเรียบร้อย ไม่ต้องรอเจ้าหน้าที่'
+          + (r.rejected && r.rejected.length ? '<br><br>※' + r.rejected.map((t) => TRIP_LABEL[t]).join('・') + 'は締切を過ぎているため受付できませんでした。必要な場合はお電話ください。' : ''), 'ok');
         return true;
       }
       let html = '<strong>受付しました・確認待ち · รับเรื่องแล้ว รอตรวจสอบ</strong><br>スタッフの確認後に変更されます。<br>ยังไม่เปลี่ยนรายชื่อรถจนกว่าเจ้าหน้าที่จะตรวจสอบ<br>' + escapeHtml(names) + '<br>' + escapeHtml(when) + '　' + TYPE_LABEL[typeKey];
