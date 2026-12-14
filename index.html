@@ -41,6 +41,7 @@ button{min-height:48px;padding:11px 18px;border:var(--hair);border-radius:999px;
 a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var(--hair);border-radius:999px;background:#fff;color:var(--ink);text-align:center;font-weight:900;text-decoration:none}
 #recentCard{background:var(--card)}#recentList{display:grid;gap:10px}#recentList .child-entry{padding:14px;background:var(--cream)}#recentList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentList .secondary{font-size:14px;min-height:44px}.footer{margin:26px 10px 0;text-align:center;font-size:11px;color:var(--muted);line-height:1.8}.footer-brand{display:block;margin-bottom:5px;font:700 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.2em;color:var(--blue)}.hidden{display:none!important}
 @media(min-width:600px){header{padding:18px 22px}main{padding:22px 20px 32px}}@media(max-width:374px){header{padding:12px 14px;gap:10px}header h1{font-size:19px}main{padding-left:12px;padding-right:12px}.card{padding:16px 14px 20px}label.opt{font-size:14px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.grp{margin:14px 0 6px;font-weight:700;font-size:14px;color:#0F3F94}.grp .sub{display:block;font-weight:400;font-size:11px;color:#566}.grp-undo{margin-top:20px;padding-top:12px;border-top:1.5px dashed #0F3F94}
 </style>
 </head>
 <body>
@@ -85,9 +86,14 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
 
     <div class="card action-card">
       <div class="q">変更内容<span class="sub">รายการเปลี่ยนแปลง · เลือก 1 ข้อ</span></div>
+      <div class="grp">バスキャンセル<span class="sub">หยุดนั่งรถ</span></div>
       <label class="opt" data-k="朝"><input type="radio" name="type" value="cancel_am"><span>朝便キャンセル<span class="sub">ยกเลิกเที่ยวเช้า</span></span></label>
       <label class="opt" data-k="帰"><input type="radio" name="type" value="cancel_pm"><span>帰り便キャンセル（お迎え）<span class="sub">ยกเลิกเที่ยวกลับ (มารับเอง)</span></span></label>
       <label class="opt" data-k="両"><input type="radio" name="type" value="cancel_both"><span>朝・帰り両方キャンセル<span class="sub">ยกเลิกทั้งไปและกลับ</span></span></label>
+      <div class="grp grp-undo">キャンセルの申請を取り消す<span class="sub">ยกเลิกคำขอหยุดที่ส่งไปแล้ว (กลับมานั่งตามปกติ)</span></div>
+      <label class="opt" data-k="戻"><input type="radio" name="type" value="undo_am"><span>朝便キャンセルの取り消し<span class="sub">ยกเลิกคำขอหยุดเที่ยวเช้า (กลับมานั่งตามปกติ)</span></span></label>
+      <label class="opt" data-k="戻"><input type="radio" name="type" value="undo_pm"><span>帰り便キャンセルの取り消し<span class="sub">ยกเลิกคำขอหยุดเที่ยวกลับ (กลับมานั่งตามปกติ)</span></span></label>
+      <label class="opt" data-k="戻"><input type="radio" name="type" value="undo_both"><span>朝・帰り両方キャンセルの取り消し<span class="sub">ยกเลิกคำขอหยุดทั้งไปและกลับ</span></span></label>
       <div id="e-type" class="err hidden">1つ選択 · เลือก 1 ข้อ</div>
     </div>
 
@@ -159,7 +165,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
   // ==== Fill these two values (see README.md) ====
   // Stamped with a build id when the page is published to GitHub Pages ('dev' = local copy, no check). LINE's browser may keep an old
   // copy of this page; on open, the page asks the server for the newest copy and reloads itself once if the build id differs.
-  const BUILD = '20261214105651';
+  const BUILD = '20261214111507';
   (async function selfUpdate() {
     try {
       if (BUILD === 'dev' || typeof fetch !== 'function') return;
@@ -179,7 +185,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
 
   const TYPE_LABEL = {
     cancel_am: '朝便キャンセル', cancel_pm: '帰り便キャンセル', cancel_both: '朝・帰り両方キャンセル',
-    to16: '帰り 14:00→16:00', to14: '帰り 16:00→14:00', undo_am: '朝便キャンセルの取り消し', undo_pm: '帰り便キャンセルの取り消し'
+    to16: '帰り 14:00→16:00', to14: '帰り 16:00→14:00', undo_am: '朝便キャンセルの取り消し', undo_pm: '帰り便キャンセルの取り消し', undo_both: '朝・帰り両方キャンセルの取り消し'
   };
   const TRIP_LABEL = { am: '朝便', pm: '帰り便' };
   // The parent's own words appear in the chat as their message (like any chat), before the school's reply arrives.
@@ -227,7 +233,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     const only = !manualVisible() && picked.length && rounds.size === 1 ? [...rounds][0] : '';
     [...document.querySelectorAll('input[name=type]')].forEach(input => {
       const v = input.value;
-      const hide = (state.linked.length > 0 && (v === 'undo_am' || v === 'undo_pm')) || (v === 'to16' && only === '16') || (v === 'to14' && only === '14');
+      const hide = (v === 'to16' && only === '16') || (v === 'to14' && only === '14');
       const label = input.closest('label');
       if (label) label.classList.toggle('hidden', hide);
       if (hide && input.checked) input.checked = false;
