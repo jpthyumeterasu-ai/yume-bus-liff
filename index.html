@@ -122,6 +122,13 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     <button id="submit" type="submit">送信 · ส่ง</button>
     <div id="e-submit" class="err hidden" role="alert"></div>
 
+    <!-- Linked parents only: the 12:00 day-before notice can be turned off and on again -->
+    <div id="noticeCard" class="card hidden">
+      <div class="q">お知らせ設定<span class="sub">ตั้งค่าการแจ้งเตือน</span></div>
+      <label class="opt"><input id="noticeOn" type="checkbox"><span>前日12時のバスのご案内を受け取る<span class="sub">รับแจ้งเตือนรถบัสวันก่อนเวลา 12:00</span></span></label>
+      <p id="noticeMsg" class="note hidden" aria-live="polite"></p>
+    </div>
+
 
   </form>
 
@@ -169,7 +176,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
   // ==== Fill these two values (see README.md) ====
   // Stamped with a build id when the page is published to GitHub Pages ('dev' = local copy, no check). LINE's browser may keep an old
   // copy of this page; on open, the page asks the server for the newest copy and reloads itself once if the build id differs.
-  const BUILD = '20261215093712';
+  const BUILD = '20261215034242';
   (async function selfUpdate() {
     try {
       if (BUILD === 'dev' || typeof fetch !== 'function') return;
@@ -474,6 +481,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       list.appendChild(line);
     });
     show('specialCard', notices.length > 0);
+    renderNotice(data);
     writeCache(data);
     if (!cached) { renderForm(data); return; }
     const key = d => JSON.stringify([d.linkedChildren || [], d.enrollmentOptions || []]);
@@ -665,6 +673,28 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     });
   }
 
+  // The 12:00 notice switch. It saves at once on change (no submit needed) and never touches the bus request.
+  function renderNotice(data) {
+    const linked = Array.isArray(data.linkedChildren) && data.linkedChildren.length > 0;
+    show('noticeCard', linked);
+    $('noticeOn').checked = !data.noticeOff;
+  }
+  async function onNoticeChange(ev) {
+    ev.stopPropagation(); // not a change to the bus request: the form is not "touched" by it
+    const box = $('noticeOn'), want = box.checked, msg = $('noticeMsg');
+    box.disabled = true; show('noticeMsg', false);
+    try {
+      await liffReady;
+      const r = await call({ action: 'notice_pref', idToken: liff.getIDToken(), off: !want });
+      if (!r.ok) throw new Error(r.error);
+      msg.textContent = want ? 'お知らせを受け取ります。· เปิดรับแจ้งเตือนแล้ว' : 'お知らせを停止しました。· ปิดการแจ้งเตือนแล้ว';
+    } catch (_) {
+      box.checked = !want;
+      msg.textContent = '保存できませんでした。もう一度お試しください。· บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง';
+    }
+    show('noticeMsg', true); box.disabled = false;
+  }
+
   async function main() {
     const cached = readCache();
     let drawn = false;
@@ -687,6 +717,8 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       $('loading').textContent = '読み込みに失敗しました。LINEアプリから開き直してください。· โหลดไม่สำเร็จ โปรดเปิดใหม่จากแอป LINE';
     }
   }
+  $('noticeOn').addEventListener('change', onNoticeChange);
+  $('noticeOn').addEventListener('input', ev => ev.stopPropagation());
   $('form').addEventListener('submit', onSubmit);
   $('form').addEventListener('input', () => { touched = true; });
   $('form').addEventListener('change', (ev) => { touched = true; if (ev.target && ev.target.name === 'span') onSpanChange(); });
