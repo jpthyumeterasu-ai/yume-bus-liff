@@ -197,8 +197,11 @@ header.top{padding:20px 36px;border-bottom:1.5px solid #E4DDBF;flex-wrap:wrap}
       <button type="button" id="dashTab" class="active" data-i18n="dash">概要</button>
       <button type="button" id="listTab" data-i18n="list">確認済み・チェックリスト</button>
       <p class="nav-k" data-i18n="navBus">バス表</p>
+      <button type="button" id="sheetTab" data-i18n="busTitle">バス表（スプレッドシート）</button>
       <button type="button" id="monthTab" data-i18n="month">月間乗車表</button>
       <button type="button" id="rollTab" data-i18n="roll">路線別名簿</button>
+      <p class="nav-k" data-i18n="navReports">レポート</p>
+      <button type="button" id="reportTab" data-i18n="reports">レポート・統計</button>
       <p class="nav-k" data-i18n="navSettings">設定</p>
       <button type="button" id="linkTab" data-i18n="links">LINE連携</button>
     </nav>
@@ -218,7 +221,10 @@ header.top{padding:20px 36px;border-bottom:1.5px solid #E4DDBF;flex-wrap:wrap}
       <div class="section-heading"><h2 data-i18n="dash">概要</h2></div>
       <p class="muted" data-i18n="dashNote"></p>
       <div id="dashBody"></div>
-      <div class="section-heading bus-heading"><h2 data-i18n="busTitle">バス表</h2></div>
+    </section>
+    <section id="reportView" hidden><div id="reportBody"></div></section>
+    <section id="sheetView" hidden>
+      <div class="section-heading"><h2 data-i18n="busTitle">バス表</h2></div>
       <p class="muted" data-i18n="busNote"></p>
       <div class="roll-controls"><span class="day-buttons"><button type="button" id="busAm" data-i18n="am">朝便</button><button type="button" id="busPm" data-i18n="pm">帰り便</button></span>
         <span class="day-buttons"><button type="button" id="busCardsBtn" class="active" data-i18n="busCards">路線カード</button><button type="button" id="busRawBtn" data-i18n="busRaw">元の表</button><button type="button" id="busReload" data-i18n="busReload">再読込</button></span>
@@ -1070,11 +1076,13 @@ copy.ja.monthName='お名前';copy.th.monthName='ชื่อ';copy.ja.monthOff=
 copy.ja.monthExtra='ほかの便から変更して乗車';copy.th.monthExtra='ย้ายมาจากรอบอื่น';
 copy.ja.busWeekend='土日です。通常は運行がありません。';copy.th.busWeekend='วันเสาร์/อาทิตย์ ปกติไม่มีรถ';
 copy.ja.dash='概要';copy.th.dash='ภาพรวม';
-copy.ja.dashNote='今日と明日の乗車人数、確認待ちの件数、週ごとの申請数です。数字だけで、お子さまの名前は出ません。';
-copy.th.dashNote='จำนวนเด็กที่นั่งรถวันนี้และพรุ่งนี้ จำนวนคำขอที่รอตรวจ และจำนวนคำขอรายสัปดาห์ แสดงเฉพาะตัวเลข ไม่มีชื่อเด็ก';
+copy.ja.dashNote='今日と明日の乗車人数、確認待ちの件数です。数字だけで、お子さまの名前は出ません。';
+copy.th.dashNote='จำนวนเด็กที่นั่งรถวันนี้และพรุ่งนี้ และจำนวนคำขอที่รอตรวจ แสดงเฉพาะตัวเลข ไม่มีชื่อเด็ก';
 copy.ja.dashPending='確認待ち';copy.th.dashPending='รอตรวจสอบ';
 copy.ja.dashPendingHint='押すと申請一覧へ';copy.th.dashPendingHint='กดเพื่อไปที่รายการคำขอ';
 copy.ja.dashOff='乗らない';copy.th.dashOff='ไม่นั่ง';
+copy.ja.navReports='レポート';copy.th.navReports='รายงาน';
+copy.ja.reports='レポート・統計';copy.th.reports='รายงานและสถิติ';
 copy.ja.dashWeeks='週ごとの申請';copy.th.dashWeeks='คำขอรายสัปดาห์';
 copy.ja.dashWeeksNote='対象日ベース。1件＝園児1人・1日・1便。取り消し済みは数えません。';copy.th.dashWeeksNote='นับตามวันที่ใช้รถ 1 รายการ = เด็ก 1 คน 1 วัน 1 เที่ยว ที่ยกเลิกคำขอแล้วไม่นับ';
 copy.ja.dashThisWeek='今週';copy.th.dashThisWeek='สัปดาห์นี้';
@@ -1240,6 +1248,7 @@ async function loadLive(){
   state=latest;
   selectedRow=state.inbox.find(r=>r.status==='pending_review')?.rowId||'';studentId=defaultStudent(state.inbox.find(r=>r.rowId===selectedRow));rosterQuery='';render();
   if(!$('rollView').hidden)renderRoll(); // requests may have changed
+  if(!$('reportView').hidden)renderReports();
   if(!$('dashView').hidden)await openDash();
   if(!$('monthView').hidden)renderMonth();
 }
@@ -1406,9 +1415,14 @@ function renderDash(){
     body.append(grid);
     if(s.days[1]&&rollData)body.append(routeBoard(s.days[1].date,roster,requests));
   }
+}
+function renderReports(){
+  const body=$('reportBody');
+  body.replaceChildren();
+  const weeks=YumeDash.weeks(live?state.requests:demoRoll.requests,dashBase());
   const wk=node('section',undefined,'panel'),chart=node('div',undefined,'wk-chart');
-  const max=Math.max(1,...s.weeks.map(w=>w.total));
-  s.weeks.forEach(w=>{
+  const max=Math.max(1,...weeks.map(w=>w.total));
+  weeks.forEach(w=>{
     const col=node('div',undefined,'wk-col'+(w.current?' current':'')),stack=node('div',undefined,'wk-stack');
     [['cancelAm','seg-am'],['cancelPm','seg-pm'],['moves','seg-mv']].forEach(([key,cls])=>{
       if(!w[key])return;
@@ -1638,22 +1652,27 @@ function renderLinks(){
   });
 }
 function switchView(name){
-  const titleKey={dash:'dash',inbox:'title',list:'list',month:'month',roll:'roll',link:'links'};
+  const titleKey={dash:'dash',inbox:'title',list:'list',sheet:'busTitle',report:'reports',month:'month',roll:'roll',link:'links'};
   $('pageTitle').dataset.i18n=titleKey[name];
   $('pageTitle').textContent=t(titleKey[name]);
   Object.keys(titleKey).forEach(v=>{
     $(v+'View').hidden=v!==name;
     if(v!=='inbox')$(v+'Tab').classList.toggle('active',v===name);
   });
-  $('message').textContent='';if(name==='dash')openDash();if(name==='month')openMonth();if(name==='roll')openRoll();if(name==='link')openLinks();
+  $('message').textContent='';if(name==='sheet')openBus(busKey||'am');
+  if(name==='report')renderReports();
+  if(name==='dash')openDash();if(name==='month')openMonth();if(name==='roll')openRoll();if(name==='link')openLinks();
 }
 // Two buttons side by side, the chosen language filled in (BIG 2026-12-15).
 function setLang(next){
   lang=next==='th'?'th':'ja';
+  if(!$('sheetView').hidden){if(live)drawBus();else $('busInfo').textContent=t('busDemo');}
   $('langJa').setAttribute('aria-pressed',String(lang==='ja'));$('langTh').setAttribute('aria-pressed',String(lang==='th'));
-  $('message').textContent='';render();if(!$('rollView').hidden)renderRoll();if(!$('dashView').hidden)renderDash();if(!$('monthView').hidden)renderMonth();
+  $('message').textContent='';render();if(!$('rollView').hidden)renderRoll();if(!$('dashView').hidden)renderDash();if(!$('reportView').hidden)renderReports();if(!$('monthView').hidden)renderMonth();
 }
 $('langJa').onclick=()=>setLang('ja');$('langTh').onclick=()=>setLang('th');
+$('sheetTab').onclick=()=>switchView('sheet');
+$('reportTab').onclick=()=>switchView('report');
 $('listTab').onclick=()=>switchView('list');$('dashTab').onclick=()=>switchView('dash');$('monthTab').onclick=()=>switchView('month');$('monthPrev').onclick=()=>{monthKey=YumeMonth.shift(monthKey,-1);renderMonth();};$('monthNext').onclick=()=>{monthKey=YumeMonth.shift(monthKey,1);renderMonth();};$('monthTrip').onchange=renderMonth;$('monthBranch').onchange=renderMonth;$('monthPrint').onclick=()=>window.print();$('busAm').onclick=()=>openBus('am');$('busPm').onclick=()=>openBus('pm');$('busReload').onclick=()=>openBus(busKey||'am',true);$('busTab').onchange=()=>openBus(busKey||'am');$('busCardsBtn').onclick=()=>{busView='cards';drawBus();};$('busRawBtn').onclick=()=>{busView='raw';drawBus();};$('busDate').onchange=()=>{busDate=$('busDate').value;drawBus();};$('rollTab').onclick=()=>switchView('roll');$('linkTab').onclick=()=>switchView('link');$('linkSearch').addEventListener('input',()=>{linkQuery=$('linkSearch').value;renderLinks();});
 $('print').onclick=()=>window.print();$('rollPrint').onclick=()=>window.print();
 $('rollDate').onchange=()=>{rollDate=$('rollDate').value;renderRoll();};$('rollYesterday').onclick=()=>pickRollDay(-1);$('rollToday').onclick=()=>pickRollDay(0);$('rollTomorrow').onclick=()=>pickRollDay(1);$('rollTrip').onchange=renderRoll;$('rollBranch').onchange=renderRoll;
@@ -1702,7 +1721,7 @@ if(live){
       state=latest;
       selectedRow=latest.inbox.find(r=>r.rowId===keep&&r.status==='pending_review')?keep:(latest.inbox.find(r=>r.status==='pending_review')?.rowId||'');
       studentId=defaultStudent(state.inbox.find(r=>r.rowId===selectedRow));
-      render();if(!$('rollView').hidden)renderRoll();if(!$('dashView').hidden)renderDash();if(!$('monthView').hidden)renderMonth();
+      render();if(!$('rollView').hidden)renderRoll();if(!$('dashView').hidden)renderDash();if(!$('reportView').hidden)renderReports();if(!$('monthView').hidden)renderMonth();
       const time=new Date().toLocaleTimeString('sv-SE',{timeZone:'Asia/Bangkok'}).slice(0,5);
       $('message').textContent=ja?'自動で更新しました（'+time+'）':'อัปเดตอัตโนมัติแล้ว ('+time+')';
     }catch(_){ /* silent: the next tick or the reload button reports problems */ }
