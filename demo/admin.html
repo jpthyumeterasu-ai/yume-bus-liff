@@ -194,8 +194,7 @@ header.top{padding:20px 36px;border-bottom:1.5px solid #E4DDBF;flex-wrap:wrap}
       <div><b>Yume Bus</b><small data-i18n="brandSub">ゆめてらす 職員用</small></div></div>
     <nav aria-label="Views">
       <p class="nav-k" data-i18n="navDaily">毎日の仕事</p>
-      <button type="button" id="inboxTab" class="active"><span data-i18n="inbox">確認待ち</span><span id="inboxBadge" class="nav-badge"></span></button>
-      <button type="button" id="dashTab" data-i18n="dash">概要</button>
+      <button type="button" id="dashTab" class="active" data-i18n="dash">概要</button>
       <button type="button" id="listTab" data-i18n="list">確認済み・チェックリスト</button>
       <p class="nav-k" data-i18n="navBus">バス表</p>
       <button type="button" id="monthTab" data-i18n="month">月間乗車表</button>
@@ -205,17 +204,17 @@ header.top{padding:20px 36px;border-bottom:1.5px solid #E4DDBF;flex-wrap:wrap}
     </nav>
   </aside>
   <div class="content">
-  <header class="top"><div><small data-i18n="accessMode">YUME BUS</small><h1 data-i18n="title">申請の確認</h1></div>
+  <header class="top"><div><small data-i18n="accessMode">YUME BUS</small><h1 id="pageTitle" data-i18n="dash">概要</h1></div>
     <div class="toolbar"><span id="refreshSlot"></span>
       <div class="lang" role="group" aria-label="言語 / ภาษา"><button type="button" id="langJa" aria-pressed="true">日本語</button><button type="button" id="langTh" aria-pressed="false">ไทย</button></div></div></header>
   <main>
     <aside class="notice" data-i18n="demo">デモ専用・架空のデータです。シートの更新やLINE送信は行いません。閉じると操作結果は消えます。</aside>
     <p id="message" role="status" aria-live="polite"></p>
-    <section id="inboxView"><div class="section-heading"><h2 data-i18n="queue">申請一覧</h2><span id="count"></span></div>
+    <section id="inboxView" hidden><div class="section-heading"><h2 data-i18n="queue">申請一覧</h2><span id="count"></span></div>
       <div class="workspace"><div id="queue"></div><section id="detail" class="panel" aria-label="Request details"></section></div>
     </section>
     <section id="listView" hidden><div class="section-heading"><h2 data-i18n="list">確認済み・チェックリスト</h2><button id="print" data-i18n="print">印刷</button></div><p data-i18n="printNote">デモの確認済み申請のみ。全園児の乗車名簿ではありません。</p><div id="checklist"></div><h2 data-i18n="history">処理履歴</h2><div id="history"></div></section>
-    <section id="dashView" hidden>
+    <section id="dashView">
       <div class="section-heading"><h2 data-i18n="dash">概要</h2></div>
       <p class="muted" data-i18n="dashNote"></p>
       <div id="dashBody"></div>
@@ -1129,7 +1128,6 @@ const TYPE_KANJI = { cancel_am: '朝', cancel_pm: '帰', cancel_both: '両', und
 function renderQueue() {
   const pending = state.inbox.filter(r => r.status === 'pending_review');
   $('count').textContent = pending.length + ' ' + t('count');
-  $('inboxBadge').textContent = pending.length ? String(pending.length) : '';
   $('queue').replaceChildren();
   const counts = {};
   pending.forEach(r => { const c = categoryOf(r.type); counts[c] = (counts[c] || 0) + 1; });
@@ -1242,7 +1240,7 @@ async function loadLive(){
   state=latest;
   selectedRow=state.inbox.find(r=>r.status==='pending_review')?.rowId||'';studentId=defaultStudent(state.inbox.find(r=>r.rowId===selectedRow));rosterQuery='';render();
   if(!$('rollView').hidden)renderRoll(); // requests may have changed
-  if(!$('dashView').hidden)renderDash();
+  if(!$('dashView').hidden)await openDash();
   if(!$('monthView').hidden)renderMonth();
 }
 async function applyDecision(r,action){
@@ -1375,6 +1373,7 @@ function renderMonth(){
 function dashBase(){return live?(state.testModeDate||todayBangkok()):demoRoll.date;}
 async function openDash(){
   if(live&&!rollData){
+    renderDash();
     try{rollData=await rpc('roll');}
     catch(error){const text=String(error?.message||'');if(!/Missing sheet|staff_schema_mismatch/.test(text)){$('message').textContent=failureMessage(error);return;}}
   }
@@ -1639,7 +1638,13 @@ function renderLinks(){
   });
 }
 function switchView(name){
-  ['inbox','list','dash','month','roll','link'].forEach(v=>{$(v+'View').hidden=v!==name;$(v+'Tab').classList.toggle('active',v===name);});
+  const titleKey={dash:'dash',inbox:'title',list:'list',month:'month',roll:'roll',link:'links'};
+  $('pageTitle').dataset.i18n=titleKey[name];
+  $('pageTitle').textContent=t(titleKey[name]);
+  Object.keys(titleKey).forEach(v=>{
+    $(v+'View').hidden=v!==name;
+    if(v!=='inbox')$(v+'Tab').classList.toggle('active',v===name);
+  });
   $('message').textContent='';if(name==='dash')openDash();if(name==='month')openMonth();if(name==='roll')openRoll();if(name==='link')openLinks();
 }
 // Two buttons side by side, the chosen language filled in (BIG 2026-12-15).
@@ -1649,10 +1654,11 @@ function setLang(next){
   $('message').textContent='';render();if(!$('rollView').hidden)renderRoll();if(!$('dashView').hidden)renderDash();if(!$('monthView').hidden)renderMonth();
 }
 $('langJa').onclick=()=>setLang('ja');$('langTh').onclick=()=>setLang('th');
-$('inboxTab').onclick=()=>switchView('inbox');$('listTab').onclick=()=>switchView('list');$('dashTab').onclick=()=>switchView('dash');$('monthTab').onclick=()=>switchView('month');$('monthPrev').onclick=()=>{monthKey=YumeMonth.shift(monthKey,-1);renderMonth();};$('monthNext').onclick=()=>{monthKey=YumeMonth.shift(monthKey,1);renderMonth();};$('monthTrip').onchange=renderMonth;$('monthBranch').onchange=renderMonth;$('monthPrint').onclick=()=>window.print();$('busAm').onclick=()=>openBus('am');$('busPm').onclick=()=>openBus('pm');$('busReload').onclick=()=>openBus(busKey||'am',true);$('busTab').onchange=()=>openBus(busKey||'am');$('busCardsBtn').onclick=()=>{busView='cards';drawBus();};$('busRawBtn').onclick=()=>{busView='raw';drawBus();};$('busDate').onchange=()=>{busDate=$('busDate').value;drawBus();};$('rollTab').onclick=()=>switchView('roll');$('linkTab').onclick=()=>switchView('link');$('linkSearch').addEventListener('input',()=>{linkQuery=$('linkSearch').value;renderLinks();});
+$('listTab').onclick=()=>switchView('list');$('dashTab').onclick=()=>switchView('dash');$('monthTab').onclick=()=>switchView('month');$('monthPrev').onclick=()=>{monthKey=YumeMonth.shift(monthKey,-1);renderMonth();};$('monthNext').onclick=()=>{monthKey=YumeMonth.shift(monthKey,1);renderMonth();};$('monthTrip').onchange=renderMonth;$('monthBranch').onchange=renderMonth;$('monthPrint').onclick=()=>window.print();$('busAm').onclick=()=>openBus('am');$('busPm').onclick=()=>openBus('pm');$('busReload').onclick=()=>openBus(busKey||'am',true);$('busTab').onchange=()=>openBus(busKey||'am');$('busCardsBtn').onclick=()=>{busView='cards';drawBus();};$('busRawBtn').onclick=()=>{busView='raw';drawBus();};$('busDate').onchange=()=>{busDate=$('busDate').value;drawBus();};$('rollTab').onclick=()=>switchView('roll');$('linkTab').onclick=()=>switchView('link');$('linkSearch').addEventListener('input',()=>{linkQuery=$('linkSearch').value;renderLinks();});
 $('print').onclick=()=>window.print();$('rollPrint').onclick=()=>window.print();
 $('rollDate').onchange=()=>{rollDate=$('rollDate').value;renderRoll();};$('rollYesterday').onclick=()=>pickRollDay(-1);$('rollToday').onclick=()=>pickRollDay(0);$('rollTomorrow').onclick=()=>pickRollDay(1);$('rollTrip').onchange=renderRoll;$('rollBranch').onchange=renderRoll;
 render();
+if(!live)switchView('dash');
 if(live){
   const refreshLabel='再読込 / โหลดใหม่';
   const refresh=node('button',refreshLabel);
