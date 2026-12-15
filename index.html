@@ -58,6 +58,10 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
   <form id="form" class="hidden" novalidate>
     <p id="welcome" class="welcome">保護者名・お子さまの情報を毎回入力してください。<br>กรอกชื่อผู้ปกครองและข้อมูลเด็กใหม่ทุกครั้ง</p>
 
+    <aside id="specialCard" class="card hidden" aria-live="polite">
+      <strong>特別便のお知らせ · ประกาศรถเที่ยวพิเศษ</strong>
+      <div id="specialList" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+    </aside>
     <div id="linkedCard" class="card hidden">
       <div class="q">お子さまを選択<span class="sub">เลือกลูก</span></div>
       <div id="linkedChildren"></div>
@@ -165,7 +169,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
   // ==== Fill these two values (see README.md) ====
   // Stamped with a build id when the page is published to GitHub Pages ('dev' = local copy, no check). LINE's browser may keep an old
   // copy of this page; on open, the page asks the server for the newest copy and reloads itself once if the build id differs.
-  const BUILD = '20261214111507';
+  const BUILD = '20261215093712';
   (async function selfUpdate() {
     try {
       if (BUILD === 'dev' || typeof fetch !== 'function') return;
@@ -455,12 +459,21 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     } catch (_) { return null; }
   }
   function writeCache(data) {
-    try { const copy = Object.assign({}, data); delete copy.recent; localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: copy })); } catch (_) { /* private mode: just no cache */ }
+    try { const copy = Object.assign({}, data); delete copy.recent; delete copy.specialRoutes; localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: copy })); } catch (_) { /* private mode: just no cache */ }
   }
   function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch (_) { /* nothing to clear */ } }
   function todayBangkok() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); }
 
   function applyFresh(data, cached) {
+    const notices = data.specialRoutes || [];
+    const list = $('specialList');
+    list.replaceChildren();
+    notices.forEach(item => {
+      const line = document.createElement('p');
+      line.textContent = item.date + '\n' + item.message;
+      list.appendChild(line);
+    });
+    show('specialCard', notices.length > 0);
     writeCache(data);
     if (!cached) { renderForm(data); return; }
     const key = d => JSON.stringify([d.linkedChildren || [], d.enrollmentOptions || []]);
