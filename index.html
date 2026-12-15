@@ -41,6 +41,10 @@ button{min-height:48px;padding:11px 18px;border:var(--hair);border-radius:999px;
 a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var(--hair);border-radius:999px;background:#fff;color:var(--ink);text-align:center;font-weight:900;text-decoration:none}
 #recentCard{background:var(--card)}#recentList{display:grid;gap:10px}#recentList .child-entry{padding:14px;background:var(--cream)}#recentList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentList .secondary{font-size:14px;min-height:44px}.footer{margin:26px 10px 0;text-align:center;font-size:11px;color:var(--muted);line-height:1.8}.footer-brand{display:block;margin-bottom:5px;font:700 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.2em;color:var(--blue)}.hidden{display:none!important}
 @media(min-width:600px){header{padding:18px 22px}main{padding:22px 20px 32px}}@media(max-width:374px){header{padding:12px 14px;gap:10px}header h1{font-size:19px}main{padding-left:12px;padding-right:12px}.card{padding:16px 14px 20px}label.opt{font-size:14px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* One language at a time (横手 2026-12-15): <x-ja>/<x-th> hold the two versions of a text; the flags in the header pick one. */
+html:not([data-lang=th]) x-th,html[data-lang=th] x-ja{display:none}
+.lang{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.lang-k{font:700 9px/1 "Space Grotesk",system-ui,sans-serif;letter-spacing:.16em;color:var(--muted)}.lang-row{display:flex;gap:6px}.lang button{min-height:34px;width:42px;padding:0;border-radius:12px;font-size:20px;line-height:1;opacity:.5;box-shadow:none}.lang button[aria-pressed=true]{opacity:1;border:2px solid var(--blue);background:var(--blue-bg)}
+html[data-lang=th] label.opt[data-kth]::before{content:attr(data-kth);font-size:12px}
 .grp{margin:14px 0 6px;font-weight:700;font-size:14px;color:#0F3F94}.grp .sub{display:block;font-weight:400;font-size:11px;color:#566}.grp-undo{margin-top:20px;padding-top:12px;border-top:1.5px dashed #0F3F94}
 </style>
 </head>
@@ -48,84 +52,90 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
 <header>
   <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><rect x="5" y="5" width="22" height="22" rx="6" stroke="currentColor" stroke-width="2"/><path d="M8 16h16M16 7v9" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="22" r="2" fill="currentColor"/><circle cx="22" cy="22" r="2" fill="currentColor"/><path d="M9 28v2m14-2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
   <div class="header-copy"><div class="brand">YUME BUS · ゆめてらす</div>
-  <h1>バス変更連絡</h1>
-  <p>แจ้งเปลี่ยนแปลงรถบัส</p></div>
+  <h1><x-ja>バス変更連絡</x-ja><x-th>แจ้งเปลี่ยนแปลงรถบัส</x-th></h1></div>
+  <div class="lang" role="group" aria-label="Language">
+    <span class="lang-k">LANGUAGE</span>
+    <div class="lang-row">
+      <button type="button" data-lang-set="ja" aria-label="日本語" aria-pressed="true">🇯🇵</button>
+      <button type="button" data-lang-set="th" aria-label="ภาษาไทย" aria-pressed="false">🇹🇭</button>
+    </div>
+  </div>
 </header>
 <main>
-  <div id="loading" class="note" role="status" aria-live="polite">読み込み中… · กำลังโหลด…</div>
+  <div id="loading" class="note" role="status" aria-live="polite"><x-ja>読み込み中…</x-ja><x-th>กำลังโหลด…</x-th></div>
 
   <!-- Form -->
   <form id="form" class="hidden" novalidate>
-    <p id="welcome" class="welcome">保護者名・お子さまの情報を毎回入力してください。<br>กรอกชื่อผู้ปกครองและข้อมูลเด็กใหม่ทุกครั้ง</p>
+    <p id="welcome" class="welcome"></p>
 
     <aside id="specialCard" class="card hidden" aria-live="polite">
-      <strong>特別便のお知らせ · ประกาศรถเที่ยวพิเศษ</strong>
+      <strong><x-ja>特別便のお知らせ</x-ja><x-th>ประกาศรถเที่ยวพิเศษ</x-th></strong>
       <div id="specialList" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
     </aside>
     <div id="linkedCard" class="card hidden">
-      <div class="q">お子さまを選択<span class="sub">เลือกลูก</span></div>
+      <div class="q"><x-ja>お子さまを選択</x-ja><x-th>เลือกลูก</x-th></div>
       <div id="linkedChildren"></div>
-      <button id="showManual" class="secondary" type="button">＋ お子さまを追加 · เพิ่มลูกอีกคน</button>
-      <div id="e-linked" class="err hidden">お子さまを1人以上選択してください。<br>เลือกลูกอย่างน้อย 1 คน</div>
+      <button id="showManual" class="secondary" type="button">＋ <x-ja>お子さまを追加</x-ja><x-th>เพิ่มลูกอีกคน</x-th></button>
+      <div id="e-linked" class="err hidden"><x-ja>お子さまを1人以上選択してください。</x-ja><x-th>เลือกลูกอย่างน้อย 1 คน</x-th></div>
     </div>
 
     <div id="recentCard" class="card hidden">
-      <div class="q">送信済みの申請<span class="sub">คำขอที่ส่งไว้แล้ว</span></div>
-      <p class="note">間違えて送った場合は、ここから取り消せます。<br>ส่งผิดหรือเปลี่ยนใจ กดยกเลิกคำขอได้จากรายการนี้</p>
+      <div class="q"><x-ja>送信済みの申請</x-ja><x-th>คำขอที่ส่งไว้แล้ว</x-th></div>
+      <p class="note"><x-ja>間違えて送った場合は、ここから取り消せます。</x-ja><x-th>ส่งผิดหรือเปลี่ยนใจ กดยกเลิกคำขอได้จากรายการนี้</x-th></p>
       <div id="recentList"></div>
-      <div id="e-recent" class="err hidden">取り消しを送信できませんでした。お電話ください。<br>ส่งการยกเลิกไม่สำเร็จ โปรดโทรหาโรงเรียน</div>
+      <div id="e-recent" class="err hidden"><x-ja>取り消しを送信できませんでした。お電話ください。</x-ja><x-th>ส่งการยกเลิกไม่สำเร็จ โปรดโทรหาโรงเรียน</x-th></div>
     </div>
 
     <div class="card date-card">
-      <label class="q" for="date">日付<span class="sub">วันที่</span></label>
+      <label class="q" for="date"><x-ja>日付</x-ja><x-th>วันที่</x-th></label>
       <input id="date" type="date" required>
       <div class="span-row" role="radiogroup" aria-label="期間 · ระยะเวลา">
-        <label class="chip-opt"><input type="radio" name="span" value="one" checked><span>1日<small>วันเดียว</small></span></label>
-        <label class="chip-opt"><input type="radio" name="span" value="many"><span>複数日<small>หลายวัน</small></span></label>
+        <label class="chip-opt"><input type="radio" name="span" value="one" checked><span><x-ja>1日</x-ja><x-th>วันเดียว</x-th></span></label>
+        <label class="chip-opt"><input type="radio" name="span" value="many"><span><x-ja>複数日</x-ja><x-th>หลายวัน</x-th></span></label>
       </div>
-      <div id="multiSummary" class="multi-summary hidden"><strong id="multiText"></strong><button id="multiEdit" class="secondary" type="button">変更 · แก้ไข</button></div>
+      <div id="multiSummary" class="multi-summary hidden"><strong id="multiText"></strong><button id="multiEdit" class="secondary" type="button"><x-ja>変更</x-ja><x-th>แก้ไข</x-th></button></div>
       <p id="spanNote" class="note"></p>
-      <div id="e-date" class="err hidden">日付を選択 · เลือกวันที่</div>
+      <div id="e-date" class="err hidden"><x-ja>日付を選択してください。</x-ja><x-th>เลือกวันที่</x-th></div>
     </div>
 
     <div class="card action-card">
-      <div class="q">変更内容<span class="sub">รายการเปลี่ยนแปลง · เลือก 1 ข้อ</span></div>
-      <div class="grp">バスキャンセル<span class="sub">หยุดนั่งรถ</span></div>
-      <label class="opt" data-k="朝"><input type="radio" name="type" value="cancel_am"><span>朝便キャンセル<span class="sub">ยกเลิกเที่ยวเช้า</span></span></label>
-      <label class="opt" data-k="帰"><input type="radio" name="type" value="cancel_pm"><span>帰り便キャンセル（お迎え）<span class="sub">ยกเลิกเที่ยวกลับ (มารับเอง)</span></span></label>
-      <label class="opt" data-k="両"><input type="radio" name="type" value="cancel_both"><span>朝・帰り両方キャンセル<span class="sub">ยกเลิกทั้งไปและกลับ</span></span></label>
-      <div class="grp grp-undo">キャンセルの申請を取り消す<span class="sub">ยกเลิกคำขอหยุดที่ส่งไปแล้ว (กลับมานั่งตามปกติ)</span></div>
-      <label class="opt" data-k="戻"><input type="radio" name="type" value="undo_am"><span>朝便キャンセルの取り消し<span class="sub">ยกเลิกคำขอหยุดเที่ยวเช้า (กลับมานั่งตามปกติ)</span></span></label>
-      <label class="opt" data-k="戻"><input type="radio" name="type" value="undo_pm"><span>帰り便キャンセルの取り消し<span class="sub">ยกเลิกคำขอหยุดเที่ยวกลับ (กลับมานั่งตามปกติ)</span></span></label>
-      <label class="opt" data-k="戻"><input type="radio" name="type" value="undo_both"><span>朝・帰り両方キャンセルの取り消し<span class="sub">ยกเลิกคำขอหยุดทั้งไปและกลับ</span></span></label>
-      <div id="e-type" class="err hidden">1つ選択 · เลือก 1 ข้อ</div>
+      <div class="q"><x-ja>変更内容</x-ja><x-th>รายการเปลี่ยนแปลง</x-th><span class="sub"><x-ja>1つ選択</x-ja><x-th>เลือก 1 ข้อ</x-th></span></div>
+      <div class="grp"><x-ja>バスキャンセル</x-ja><x-th>หยุดนั่งรถ</x-th></div>
+      <label class="opt" data-k="朝" data-kth="เช้า"><input type="radio" name="type" value="cancel_am"><span><x-ja>朝便キャンセル</x-ja><x-th>ยกเลิกเที่ยวเช้า</x-th></span></label>
+      <label class="opt" data-k="帰" data-kth="กลับ"><input type="radio" name="type" value="cancel_pm"><span><x-ja>帰り便キャンセル（お迎え）</x-ja><x-th>ยกเลิกเที่ยวกลับ (มารับเอง)</x-th></span></label>
+      <label class="opt" data-k="両" data-kth="ทั้งคู่"><input type="radio" name="type" value="cancel_both"><span><x-ja>朝・帰り両方キャンセル</x-ja><x-th>ยกเลิกทั้งไปและกลับ</x-th></span></label>
+      <div class="grp grp-undo"><x-ja>キャンセルの申請を取り消す</x-ja><x-th>ยกเลิกคำขอหยุดที่ส่งไปแล้ว (กลับมานั่งตามปกติ)</x-th></div>
+      <label class="opt" data-k="戻" data-kth="คืน"><input type="radio" name="type" value="undo_am"><span><x-ja>朝便キャンセルの取り消し</x-ja><x-th>ยกเลิกคำขอหยุดเที่ยวเช้า (กลับมานั่งตามปกติ)</x-th></span></label>
+      <label class="opt" data-k="戻" data-kth="คืน"><input type="radio" name="type" value="undo_pm"><span><x-ja>帰り便キャンセルの取り消し</x-ja><x-th>ยกเลิกคำขอหยุดเที่ยวกลับ (กลับมานั่งตามปกติ)</x-th></span></label>
+      <label class="opt" data-k="戻" data-kth="คืน"><input type="radio" name="type" value="undo_both"><span><x-ja>朝・帰り両方キャンセルの取り消し</x-ja><x-th>ยกเลิกคำขอหยุดทั้งไปและกลับ</x-th></span></label>
+      <div id="e-type" class="err hidden"><x-ja>1つ選択してください。</x-ja><x-th>เลือก 1 ข้อ</x-th></div>
     </div>
 
     <div id="manualFields" class="card">
-      <div class="q">お子さまの登録<span class="sub">ลงทะเบียนเด็ก · ไม่ต้องแจ้งเปลี่ยนรถ</span></div>
-      <p class="warn">テスト中は架空の情報のみ入力してください。<br>ช่วงทดลองใช้ข้อมูลสมมติเท่านั้น<br>登録のみです。バスの変更は送信されません。スタッフの確認後、フォームでお子さまを選べます。<br>เป็นการลงทะเบียนเท่านั้น ไม่มีการแจ้งเปลี่ยนรถ หลังเจ้าหน้าที่ตรวจสอบจะเลือกลูกในฟอร์มได้</p>
-      <label for="parentName">保護者名（任意）· ชื่อผู้ปกครอง (ไม่จำเป็น)</label>
+      <div class="q"><x-ja>お子さまの登録</x-ja><x-th>ลงทะเบียนเด็ก</x-th><span class="sub"><x-ja>バスの変更は送信されません</x-ja><x-th>ไม่ต้องแจ้งเปลี่ยนรถ</x-th></span></div>
+      <p class="warn"><x-ja>テスト中は架空の情報のみ入力してください。<br>登録のみです。バスの変更は送信されません。スタッフの確認後、フォームでお子さまを選べます。</x-ja><x-th>ช่วงทดลองใช้ข้อมูลสมมติเท่านั้น<br>เป็นการลงทะเบียนเท่านั้น ไม่มีการแจ้งเปลี่ยนรถ หลังเจ้าหน้าที่ตรวจสอบจะเลือกลูกในฟอร์มได้</x-th></p>
+      <label for="parentName"><x-ja>保護者名（任意）</x-ja><x-th>ชื่อผู้ปกครอง (ไม่จำเป็น)</x-th></label>
       <input id="parentName" type="text" maxlength="100" autocomplete="off">
       <div id="manualChildren"></div>
-      <button id="addChild" class="secondary" type="button">＋ お子さまを追加 · เพิ่มเด็กอีกคน</button>
-      <div id="e-manual" class="err hidden">お子さまの氏名・園舎・クラスを入力してください。<br>กรอกชื่อเด็ก สาขา และห้องให้ครบ</div>
-      <button id="backRequest" class="secondary hidden" type="button">戻る · กลับไปแจ้งเปลี่ยนรถ</button>
+      <button id="addChild" class="secondary" type="button">＋ <x-ja>お子さまを追加</x-ja><x-th>เพิ่มเด็กอีกคน</x-th></button>
+      <div id="e-manual" class="err hidden"><x-ja>お子さまの氏名・園舎・クラスを入力してください。</x-ja><x-th>กรอกชื่อเด็ก สาขา และห้องให้ครบ</x-th></div>
+      <button id="backRequest" class="secondary hidden" type="button"><x-ja>戻る</x-ja><x-th>กลับไปแจ้งเปลี่ยนรถ</x-th></button>
     </div>
 
 
     <div class="card note-card">
-      <label class="q" for="note">備考（任意）<span class="sub">หมายเหตุ · ไม่จำเป็นต้องกรอก</span></label>
+      <label class="q" for="note"><x-ja>備考（任意）</x-ja><x-th>หมายเหตุ (ไม่จำเป็นต้องกรอก)</x-th></label>
       <textarea id="note" rows="2" maxlength="300"></textarea>
     </div>
 
     <p id="cutoffNote" class="note"></p>
-    <button id="submit" type="submit">送信 · ส่ง</button>
+    <button id="submit" type="submit"></button>
     <div id="e-submit" class="err hidden" role="alert"></div>
 
     <!-- Linked parents only: the 12:00 day-before notice can be turned off and on again -->
     <div id="noticeCard" class="card hidden">
-      <div class="q">お知らせ設定<span class="sub">ตั้งค่าการแจ้งเตือน</span></div>
-      <label class="opt"><input id="noticeOn" type="checkbox"><span>前日12時のバスのご案内を受け取る<span class="sub">รับแจ้งเตือนรถบัสวันก่อนเวลา 12:00</span></span></label>
+      <div class="q"><x-ja>お知らせ設定</x-ja><x-th>ตั้งค่าการแจ้งเตือน</x-th></div>
+      <label class="opt"><input id="noticeOn" type="checkbox"><span><x-ja>前日12時のバスのご案内を受け取る</x-ja><x-th>รับแจ้งเตือนรถบัสวันก่อนเวลา 12:00</x-th></span></label>
       <p id="noticeMsg" class="note hidden" aria-live="polite"></p>
     </div>
 
@@ -134,49 +144,49 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
 
   <!-- Several days: a page of its own, opened when "複数日" is chosen -->
   <div id="multiPage" class="card hidden">
-    <div class="q">複数日を選ぶ<span class="sub">เลือกวันที่หยุดหลายวัน</span></div>
+    <div class="q"><x-ja>複数日を選ぶ</x-ja><x-th>เลือกวันที่หยุดหลายวัน</x-th></div>
     <div class="span-row" role="radiogroup" aria-label="種類 · แบบ">
-      <label class="chip-opt"><input type="radio" name="mkind" value="range" checked><span>連続した日<small>วันติดกัน</small></span></label>
-      <label class="chip-opt"><input type="radio" name="mkind" value="separate"><span>別々の日<small>แยกวัน</small></span></label>
+      <label class="chip-opt"><input type="radio" name="mkind" value="range" checked><span><x-ja>連続した日</x-ja><x-th>วันติดกัน</x-th></span></label>
+      <label class="chip-opt"><input type="radio" name="mkind" value="separate"><span><x-ja>別々の日</x-ja><x-th>แยกวัน</x-th></span></label>
     </div>
     <div id="mRange">
-      <label for="mStart">はじめの日 · วันแรก</label>
+      <label for="mStart"><x-ja>はじめの日</x-ja><x-th>วันแรก</x-th></label>
       <input id="mStart" type="date">
-      <label for="mEnd">さいごの日 · วันสุดท้าย</label>
+      <label for="mEnd"><x-ja>さいごの日</x-ja><x-th>วันสุดท้าย</x-th></label>
       <input id="mEnd" type="date">
-      <p class="note">土日・休園日は自動で除きます<br>ข้ามเสาร์-อาทิตย์และวันหยุดให้อัตโนมัติ</p>
+      <p class="note"><x-ja>土日・休園日は自動で除きます</x-ja><x-th>ข้ามเสาร์-อาทิตย์และวันหยุดให้อัตโนมัติ</x-th></p>
     </div>
     <div id="mSeparate" class="hidden">
-      <label for="mAdd">日付を1つずつ追加 · เพิ่มทีละวัน</label>
+      <label for="mAdd"><x-ja>日付を1つずつ追加</x-ja><x-th>เพิ่มทีละวัน</x-th></label>
       <input id="mAdd" type="date">
-      <button id="mAddBtn" class="secondary" type="button">＋ 追加 · เพิ่มวันนี้</button>
+      <button id="mAddBtn" class="secondary" type="button">＋ <x-ja>追加</x-ja><x-th>เพิ่มวันนี้</x-th></button>
       <div id="mList" class="date-chips"></div>
-      <p class="note">日ごとに別の申請として送られます。<br>ส่งเป็นคำขอแยกตามวัน</p>
+      <p class="note"><x-ja>日ごとに別の申請として送られます。</x-ja><x-th>ส่งเป็นคำขอแยกตามวัน</x-th></p>
     </div>
     <div id="e-multi" class="err hidden"></div>
-    <button id="mOk" type="button">決定 · ตกลง</button>
-    <button id="mBack" class="secondary" type="button">戻る · กลับ</button>
+    <button id="mOk" type="button"><x-ja>決定</x-ja><x-th>ตกลง</x-th></button>
+    <button id="mBack" class="secondary" type="button"><x-ja>戻る</x-ja><x-th>กลับ</x-th></button>
   </div>
 
   <!-- Summary before sending -->
   <div id="sumPage" class="card hidden">
-    <div class="q">内容の確認<span class="sub">ตรวจสอบก่อนส่ง</span></div>
+    <div class="q"><x-ja>内容の確認</x-ja><x-th>ตรวจสอบก่อนส่ง</x-th></div>
     <div id="sumRows"></div>
-    <p class="note">この内容でよろしければ「送信」を押してください。<br>ถ้าข้อมูลถูกต้อง กด「ส่ง」</p>
-    <button id="sumOk" type="button">送信 · ส่ง</button>
-    <button id="sumBack" class="secondary" type="button">戻って直す · กลับไปแก้</button>
+    <p class="note"><x-ja>この内容でよろしければ「送信」を押してください。</x-ja><x-th>ถ้าข้อมูลถูกต้อง กด「ส่ง」</x-th></p>
+    <button id="sumOk" type="button"><x-ja>送信</x-ja><x-th>ส่ง</x-th></button>
+    <button id="sumBack" class="secondary" type="button"><x-ja>戻って直す</x-ja><x-th>กลับไปแก้</x-th></button>
   </div>
 
   <!-- Result -->
   <div id="result" class="hidden" role="status" aria-live="polite"></div>
-  <p class="footer"><span class="footer-brand">YUME BUS · ゆめてらす</span>締切後・お急ぎの場合は園へお電話ください。<br>กรณีเลยเวลาปิดรับหรือเร่งด่วน โปรดโทรหาโรงเรียน</p>
+  <p class="footer"><span class="footer-brand">YUME BUS · ゆめてらす</span><x-ja>締切後・お急ぎの場合は園へお電話ください。</x-ja><x-th>กรณีเลยเวลาปิดรับหรือเร่งด่วน โปรดโทรหาโรงเรียน</x-th></p>
 </main>
 
 <script>
   // ==== Fill these two values (see README.md) ====
   // Stamped with a build id when the page is published to GitHub Pages ('dev' = local copy, no check). LINE's browser may keep an old
   // copy of this page; on open, the page asks the server for the newest copy and reloads itself once if the build id differs.
-  const BUILD = '20261215034242';
+  const BUILD = '20261215044208';
   (async function selfUpdate() {
     try {
       if (BUILD === 'dev' || typeof fetch !== 'function') return;
@@ -199,6 +209,29 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     to16: '帰り 14:00→16:00', to14: '帰り 16:00→14:00', undo_am: '朝便キャンセルの取り消し', undo_pm: '帰り便キャンセルの取り消し', undo_both: '朝・帰り両方キャンセルの取り消し'
   };
   const TRIP_LABEL = { am: '朝便', pm: '帰り便' };
+  // One language on screen at a time (横手 2026-12-15). The choice is kept on this phone; the first time it follows the phone's
+  // language. Messages echoed into the LINE chat stay in Japanese (staff read them).
+  const LANG_KEY = 'yume_lang';
+  let lang = (() => {
+    try { const s = localStorage.getItem(LANG_KEY); if (s === 'ja' || s === 'th') return s; } catch (_) { /* no storage */ }
+    try { return /^th/i.test(navigator.language || '') ? 'th' : 'ja'; } catch (_) { return 'ja'; }
+  })();
+  const T = (ja, th) => (lang === 'th' ? th : ja);
+  // Text that is redrawn in the other language when the flag is pressed.
+  const setT = (el, ja, th) => { el.dataset.ja = ja; el.dataset.th = th; el.textContent = T(ja, th); };
+  const TYPE_TH = { cancel_am: 'ยกเลิกเที่ยวเช้า', cancel_pm: 'ยกเลิกเที่ยวกลับ', cancel_both: 'ยกเลิกทั้งไปและกลับ',
+    to16: 'กลับ 14:00→16:00', to14: 'กลับ 16:00→14:00', undo_am: 'ยกเลิกคำขอหยุดเที่ยวเช้า', undo_pm: 'ยกเลิกคำขอหยุดเที่ยวกลับ', undo_both: 'ยกเลิกคำขอหยุดทั้งไปและกลับ' };
+  const TRIP_TH = { am: 'เที่ยวเช้า', pm: 'เที่ยวกลับ' };
+  const typeText = (k) => T(TYPE_LABEL[k], TYPE_TH[k]);
+  const tripText = (k) => T(TRIP_LABEL[k], TRIP_TH[k]);
+  const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const TH_DAY = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+  const thDate = (ymd) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+    if (!m) return String(ymd || '');
+    return (+m[3]) + ' ' + TH_MON[+m[2] - 1] + ' (' + TH_DAY[new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()] + ')';
+  };
+  const uiDate = (ymd) => (lang === 'th' ? thDate(ymd) : jaDate(ymd));
   // The parent's own words appear in the chat as their message (like any chat), before the school's reply arrives.
   // Names are not included. Only inside the LINE app; any failure is ignored because the request does not depend on it.
   const jaDate = (ymd) => {
@@ -229,10 +262,9 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     show('linkedCard', !register && state.linked.length > 0);
     show('recentCard', !register && !!state.hasRecent);
     show('backRequest', register && state.linked.length > 0);
-    $('submit').textContent = register ? '登録を申請 · ส่งขอลงทะเบียน' : '送信 · ส่ง';
-    $('welcome').innerHTML = register
-      ? 'お子さまの情報を入力してください。登録だけで、バスの変更は送信されません。<br>กรอกข้อมูลลูก เป็นการลงทะเบียนเท่านั้น ไม่มีการแจ้งเปลี่ยนรถ'
-      : 'お子さまを選んで送信してください。<br>เลือกลูกแล้วกดส่ง';
+    if (register) setT($('submit'), '登録を申請', 'ส่งขอลงทะเบียน'); else setT($('submit'), '送信', 'ส่ง');
+    if (register) setT($('welcome'), 'お子さまの情報を入力してください。登録だけで、バスの変更は送信されません。', 'กรอกข้อมูลลูก เป็นการลงทะเบียนเท่านั้น ไม่มีการแจ้งเปลี่ยนรถ');
+    else setT($('welcome'), 'お子さまを選んで送信してください。', 'เลือกลูกแล้วกดส่ง');
     refreshTypeOptions();
   }
 
@@ -257,7 +289,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
   let draft = { kind: 'range', dates: [] };
   const YMD = /^\d{4}-\d{2}-\d{2}$/;
   const spanKind = () => { const el = document.querySelector('input[name=span]:checked'); return el && el.value === 'many' ? 'many' : 'one'; };
-  const multiText = (m) => (m.kind === 'range' ? jaDate(m.start) + ' 〜 ' + jaDate(m.end) : m.dates.map(jaDate).join('、'));
+  const multiText = (m) => (m.kind === 'range' ? uiDate(m.start) + ' 〜 ' + uiDate(m.end) : m.dates.map(uiDate).join(T('、', ', ')));
   const scrollTop = () => { try { if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0); } catch (_) { /* nothing to do */ } };
   function refreshSpan() {
     const many = spanKind() === 'many' && !!multi;
@@ -265,8 +297,8 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     show('date', !many);
     $('multiText').textContent = many ? multiText(multi) : '';
     $('spanNote').textContent = !many ? ''
-      : multi.kind === 'range' ? '土日・休園日は自動で除きます · ข้ามเสาร์-อาทิตย์และวันหยุดให้อัตโนมัติ'
-      : multi.dates.length + '件の申請に分けて送ります · ส่งแยกเป็น ' + multi.dates.length + ' คำขอ';
+      : multi.kind === 'range' ? T('土日・休園日は自動で除きます', 'ข้ามเสาร์-อาทิตย์และวันหยุดให้อัตโนมัติ')
+      : T(multi.dates.length + '件の申請に分けて送ります', 'ส่งแยกเป็น ' + multi.dates.length + ' คำขอ');
   }
   function setMKind(kind) {
     draft.kind = kind;
@@ -280,7 +312,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     box.replaceChildren();
     draft.dates.forEach((d) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'date-chip'; b.textContent = jaDate(d) + ' ✕';
+      b.type = 'button'; b.className = 'date-chip'; b.textContent = uiDate(d) + ' ✕';
       b.addEventListener('click', () => { draft.dates = draft.dates.filter((x) => x !== d); renderDates(); });
       box.appendChild(b);
     });
@@ -299,8 +331,8 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
   function addPickedDate() {
     const d = $('mAdd').value, min = $('date').min || '';
     show('e-multi', false);
-    if (!YMD.test(d) || (min && d < min)) { return multiError('日付を選択 · เลือกวันที่'); }
-    if (draft.dates.length >= 31) { return multiError('31日までです · เลือกได้ไม่เกิน 31 วัน'); }
+    if (!YMD.test(d) || (min && d < min)) { return multiError(T('日付を選択してください。', 'เลือกวันที่')); }
+    if (draft.dates.length >= 31) { return multiError(T('31日までです', 'เลือกได้ไม่เกิน 31 วัน')); }
     if (!draft.dates.includes(d)) draft.dates = draft.dates.concat(d).sort();
     $('mAdd').value = '';
     renderDates();
@@ -310,12 +342,12 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     const min = $('date').min || '';
     if (draft.kind === 'range') {
       const start = $('mStart').value, end = $('mEnd').value;
-      if (!YMD.test(start) || !YMD.test(end) || (min && start < min)) { return multiError('はじめの日とさいごの日を選択 · เลือกวันแรกและวันสุดท้าย'); }
-      if (end < start) { return multiError('さいごの日ははじめの日より後にしてください · วันสุดท้ายต้องไม่ก่อนวันแรก'); }
+      if (!YMD.test(start) || !YMD.test(end) || (min && start < min)) { return multiError(T('はじめの日とさいごの日を選択してください。', 'เลือกวันแรกและวันสุดท้าย')); }
+      if (end < start) { return multiError(T('さいごの日ははじめの日より後にしてください', 'วันสุดท้ายต้องไม่ก่อนวันแรก')); }
       multi = { kind: 'range', start, end };
       $('date').value = start;
     } else {
-      if (!draft.dates.length) { return multiError('日付を追加してください · เพิ่มวันอย่างน้อย 1 วัน'); }
+      if (!draft.dates.length) { return multiError(T('日付を追加してください', 'เพิ่มวันอย่างน้อย 1 วัน')); }
       multi = { kind: 'separate', dates: draft.dates.slice() };
       $('date').value = draft.dates[0];
     }
@@ -351,10 +383,10 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     const cls = entry.querySelector('[data-field="cls"]');
     const currentBranch = branch.value;
     const currentClass = cls.value;
-    setSelectOptions(branch, '園舎を選択 · เลือกสาขา', state.enrollmentOptions.map(o => o.branch));
+    setSelectOptions(branch, T('園舎を選択', 'เลือกสาขา'), state.enrollmentOptions.map(o => o.branch));
     if (state.enrollmentOptions.some(o => o.branch === currentBranch)) branch.value = currentBranch;
     const selected = state.enrollmentOptions.find(o => o.branch === branch.value);
-    setSelectOptions(cls, selected ? 'クラスを選択 · เลือกห้องเรียน' : '先に園舎を選択 · เลือกสาขาก่อน', selected ? selected.classes : []);
+    setSelectOptions(cls, selected ? T('クラスを選択', 'เลือกห้องเรียน') : T('先に園舎を選択', 'เลือกสาขาก่อน'), selected ? selected.classes : []);
     cls.disabled = !selected;
     if (selected && selected.classes.includes(currentClass)) cls.value = currentClass;
   }
@@ -365,11 +397,13 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     const entry = document.createElement('div');
     entry.className = 'child-entry';
     const title = document.createElement('strong');
-    title.textContent = 'お子さま · เด็ก';
+    setT(title, 'お子さま', 'เด็ก');
     entry.appendChild(title);
-    [['name', 'お子さまの氏名 · ชื่อ–นามสกุลเด็ก', 100], ['branch', '園舎 · สาขา', 50], ['cls', 'クラス · ห้องเรียน', 50]].forEach(([field, text, max]) => {
+    [['name', 'お子さまの氏名', 'ชื่อ–นามสกุลเด็ก', 100], ['branch', '園舎', 'สาขา', 50], ['cls', 'クラス', 'ห้องเรียน', 50]].forEach(([field, ja, th, max]) => {
       const label = document.createElement('label');
-      label.textContent = text;
+      const cap = document.createElement('span');
+      setT(cap, ja, th);
+      label.appendChild(cap);
       const input = document.createElement(field === 'name' ? 'input' : 'select');
       input.dataset.field = field;
       if (field === 'name') { input.type = 'text'; input.maxLength = max; input.autocomplete = 'off'; input.autocapitalize = 'characters'; input.addEventListener('input', () => upperName(input)); }
@@ -381,7 +415,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     });
     if (list.children.length) {
       const remove = document.createElement('button');
-      remove.type = 'button'; remove.className = 'secondary'; remove.textContent = '削除 · ลบเด็กคนนี้';
+      remove.type = 'button'; remove.className = 'secondary'; setT(remove, '削除', 'ลบเด็กคนนี้');
       remove.addEventListener('click', () => { entry.remove(); $('addChild').disabled = false; });
       entry.appendChild(remove);
     }
@@ -437,9 +471,9 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     $('date').min = data.testModeDate && data.testModeDate < data.today ? data.testModeDate : data.today;
     $('date').value = data.today;
     ['mStart', 'mEnd', 'mAdd'].forEach((id) => { $(id).min = $('date').min; });
-    $('cutoffNote').textContent = data.testIgnoreCutoff
-      ? 'テスト中：締切時刻の制限はありません。架空の情報のみ入力してください。· ช่วงทดสอบ ส่งได้ทุกเวลา กรุณาใช้ข้อมูลสมมติเท่านั้น'
-      : '当日の締切：朝便 ' + data.cutoffMorning + '／帰り便 ' + data.cutoffAfternoon + '（締切後はお電話ください）· ปิดรับของวันนั้น: เช้า ' + data.cutoffMorning + ' / กลับ ' + data.cutoffAfternoon;
+    if (data.testIgnoreCutoff) setT($('cutoffNote'), 'テスト中：締切時刻の制限はありません。架空の情報のみ入力してください。', 'ช่วงทดสอบ ส่งได้ทุกเวลา กรุณาใช้ข้อมูลสมมติเท่านั้น');
+    else setT($('cutoffNote'), '当日の締切：朝便 ' + data.cutoffMorning + '／帰り便 ' + data.cutoffAfternoon + '（締切後はお電話ください）',
+      'ปิดรับของวันนั้น: เช้า ' + data.cutoffMorning + ' / กลับ ' + data.cutoffAfternoon + ' (เลยเวลาโปรดโทรหาโรงเรียน)');
     setMode(state.linked.length ? 'request' : 'register');
     show('form', true);
   }
@@ -494,13 +528,19 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     renderForm(data);
   }
 
+  // html: a string, or a function that builds it (so the page can be redrawn in the other language).
+  let lastResult = null;
   function showResult(html, cls) {
     show('form', false);
     const box = $('result');
     box.className = cls;
-    box.innerHTML = html;
+    lastResult = () => { box.innerHTML = typeof html === 'function' ? html() : html; };
+    lastResult();
     show('result', true);
   }
+  const telLink = (phone) => (phone ? '<br><a class="tel" href="tel:' + escapeHtml(phone.replace(/[^0-9+]/g, '')) + '">' + escapeHtml(phone) + '</a>' : '');
+  const SEND_FAILED = () => T('送信できませんでした。もう一度お試しいただくか、お電話ください。', 'ส่งไม่สำเร็จ โปรดลองใหม่หรือโทรหาโรงเรียน');
+  const ENROLL_CHANGED = () => T('園舎・クラスの一覧が更新されました。画面を開き直して選択してください。', 'รายการสาขาหรือห้องเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่แล้วเลือกอีกครั้ง');
 
   // Registration only: details of a child, no date and no bus change.
   async function submitRegistration() {
@@ -513,13 +553,11 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       await echo(['【お子さまの登録のご連絡】', '■ お子さま：' + typed.length + '名']);
       const r = await call({ action: 'register_child', idToken: liff.getIDToken(), parentName: $('parentName').value.trim(), children: typed });
       if (!r.ok) throw new Error(r.error || 'error');
-      let html = '<strong>登録を受け付けました · รับเรื่องลงทะเบียนแล้ว</strong><br>スタッフが確認します。確認が終わると、フォームでお子さまを選んで送信できます。<br>เจ้าหน้าที่จะตรวจสอบ เมื่อเสร็จแล้วจะเลือกลูกในฟอร์มได้<br>' + escapeHtml(typed.map(c => c.name).join('、'));
-      if (r.notification === 'accepted') html += '<br><br>LINEに受付のお知らせを送りました。<br>ส่งข้อความแจ้งการรับเรื่องใน LINE แล้ว';
-      showResult(html, 'ok');
+      showResult(() => '<strong>' + T('登録を受け付けました', 'รับเรื่องลงทะเบียนแล้ว') + '</strong><br>'
+        + T('スタッフが確認します。確認が終わると、フォームでお子さまを選んで送信できます。', 'เจ้าหน้าที่จะตรวจสอบ เมื่อเสร็จแล้วจะเลือกลูกในฟอร์มได้') + '<br>' + escapeHtml(typed.map(c => c.name).join(T('、', ', ')))
+        + (r.notification === 'accepted' ? '<br><br>' + T('LINEに受付のお知らせを送りました。', 'ส่งข้อความแจ้งการรับเรื่องใน LINE แล้ว') : ''), 'ok');
     } catch (e) {
-      $('e-submit').textContent = e.message === 'invalid_enrollment'
-        ? '園舎・クラスの一覧が更新されました。画面を開き直して選択してください。· รายการสาขาหรือห้องเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่แล้วเลือกอีกครั้ง'
-        : '送信できませんでした。もう一度お試しいただくか、お電話ください。· ส่งไม่สำเร็จ โปรดลองใหม่หรือโทร';
+      $('e-submit').textContent = e.message === 'invalid_enrollment' ? ENROLL_CHANGED() : SEND_FAILED();
       show('e-submit', true);
       $('submit').disabled = false;
     }
@@ -549,14 +587,14 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
   let pending = null;
   function openSummary() {
     const { items, picked, type, note } = pending;
-    const names = state.linked.filter(c => picked.some(p => p.studentId === c.id)).map(c => c.name).join('、');
+    const names = state.linked.filter(c => picked.some(p => p.studentId === c.id)).map(c => c.name).join(T('、', ', '));
     const dates = multi && spanKind() === 'many'
-      ? (multi.kind === 'range' ? jaDate(multi.start) + ' 〜 ' + jaDate(multi.end) + '（土日・休園日を除く · ไม่รวมเสาร์-อาทิตย์/วันหยุด）'
-        : multi.dates.map(jaDate).join('、') + '（' + multi.dates.length + '日 · ' + multi.dates.length + ' วัน）')
-      : jaDate(items[0].date);
-    const rows = [['お子さま', 'ลูก', names], ['日付', 'วันที่', dates], ['内容', 'รายการ', TYPE_LABEL[type]]];
-    if (note.trim()) rows.push(['備考', 'หมายเหตุ', note.trim()]);
-    $('sumRows').innerHTML = rows.map(r => '<div class="sum-row"><div class="sum-k">' + r[0] + '<span class="sub">' + r[1] + '</span></div><div class="sum-v">' + escapeHtml(r[2]) + '</div></div>').join('');
+      ? (multi.kind === 'range' ? multiText(multi) + T('（土日・休園日を除く）', ' (ไม่รวมเสาร์-อาทิตย์/วันหยุด)')
+        : multiText(multi) + T('（' + multi.dates.length + '日）', ' (' + multi.dates.length + ' วัน)'))
+      : uiDate(items[0].date);
+    const rows = [[T('お子さま', 'ลูก'), names], [T('日付', 'วันที่'), dates], [T('内容', 'รายการ'), typeText(type)]];
+    if (note.trim()) rows.push([T('備考', 'หมายเหตุ'), note.trim()]);
+    $('sumRows').innerHTML = rows.map(r => '<div class="sum-row"><div class="sum-k">' + r[0] + '</div><div class="sum-v">' + escapeHtml(r[1]) + '</div></div>').join('');
     show('form', false); show('sumPage', true);
     scrollTop();
   }
@@ -582,9 +620,9 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       }
       const names = state.linked.filter(c => picked.some(p => p.studentId === c.id)).map(c => c.name).concat(typedChildren.map(c => c.name)).join('、');
       if (done.length && done.length < items.length) { // some days went through and a later one did not: say exactly which
-        showResult('一部のみ受け付けました。<br>受付済み：' + escapeHtml(done.map(x => jaDate(x.date)).join('、')) + '<br>残りは送信できませんでした。お電話でご連絡ください。<br>'
-          + 'รับเรื่องแล้วบางวัน: ' + escapeHtml(done.map(x => x.date).join(', ')) + '<br>วันที่เหลือส่งไม่สำเร็จ โปรดโทรหาโรงเรียน'
-          + (state.schoolPhone ? '<br><a class="tel" href="tel:' + escapeHtml(state.schoolPhone.replace(/[^0-9+]/g, '')) + '">' + escapeHtml(state.schoolPhone) + '</a>' : ''), 'warn');
+        const doneDays = done.map(x => x.date);
+        showResult(() => T('一部のみ受け付けました。<br>受付済み：' + escapeHtml(doneDays.map(jaDate).join('、')) + '<br>残りは送信できませんでした。お電話でご連絡ください。',
+          'รับเรื่องแล้วบางวัน: ' + escapeHtml(doneDays.map(thDate).join(', ')) + '<br>วันที่เหลือส่งไม่สำเร็จ โปรดโทรหาโรงเรียน') + telLink(state.schoolPhone), 'warn');
         return;
       }
       if (items.length > 1) {
@@ -596,10 +634,8 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     } catch (e) {
       if (e.message === 'not_linked') clearCache();
       $('e-submit').textContent = e.message === 'not_linked'
-        ? 'お子さまの連携が変更されました。画面を開き直してください。· การผูกบัญชีกับเด็กเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่'
-        : e.message === 'invalid_enrollment'
-        ? '園舎・クラスの一覧が更新されました。画面を開き直して選択してください。· รายการสาขาหรือห้องเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่แล้วเลือกอีกครั้ง'
-        : '送信できませんでした。もう一度お試しいただくか、お電話ください。· ส่งไม่สำเร็จ โปรดลองใหม่หรือโทร';
+        ? T('お子さまの連携が変更されました。画面を開き直してください。', 'การผูกบัญชีกับเด็กเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่')
+        : e.message === 'invalid_enrollment' ? ENROLL_CHANGED() : SEND_FAILED();
       show('e-submit', true);
       $('submit').disabled = false;
     }
@@ -611,44 +647,41 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       const when = whenText || (date + (endDate ? ' 〜 ' + endDate : ''));
       if (!r.ok) {
         if (r.error === 'not_registered') {
-          showResult('選んだお子さまは、変更先の便の利用登録がありません。お電話でご連絡ください。<br>เด็กที่เลือกไม่ได้ลงทะเบียนใช้บัสรอบที่ขอเปลี่ยน โปรดโทรหาโรงเรียน'
-            + (r.schoolPhone ? '<br><a class="tel" href="tel:' + r.schoolPhone.replace(/[^0-9+]/g, '') + '">' + escapeHtml(r.schoolPhone) + '</a>' : ''), 'warn');
+          showResult(() => T('選んだお子さまは、変更先の便の利用登録がありません。お電話でご連絡ください。', 'เด็กที่เลือกไม่ได้ลงทะเบียนใช้บัสรอบที่ขอเปลี่ยน โปรดโทรหาโรงเรียน') + telLink(r.schoolPhone), 'warn');
           return;
         }
         if (r.error === 'past_cutoff' || r.error === 'no_bus_day') {
-          const msg = r.error === 'past_cutoff'
-            ? '締切時刻を過ぎています。お電話でご連絡ください。<br>เลยเวลาปิดรับแล้ว โปรดโทรหาโรงเรียน'
-            : 'この日はバスの運行がありません。<br>วันนี้ไม่มีรถบัส';
-          showResult(msg + (r.schoolPhone ? '<br><a class="tel" href="tel:' + r.schoolPhone.replace(/[^0-9+]/g, '') + '">' + escapeHtml(r.schoolPhone) + '</a>' : ''), 'warn');
+          showResult(() => (r.error === 'past_cutoff'
+            ? T('締切時刻を過ぎています。お電話でご連絡ください。', 'เลยเวลาปิดรับแล้ว โปรดโทรหาโรงเรียน')
+            : T('この日はバスの運行がありません。', 'วันนี้ไม่มีรถบัส')) + telLink(r.schoolPhone), 'warn');
           return false;
         }
         throw new Error(r.error || 'error');
       }
+      const late = () => (r.rejected && r.rejected.length ? '<br><br>※' + T(r.rejected.map(t => TRIP_LABEL[t]).join('・') + 'は締切を過ぎているため受付できませんでした。必要な場合はお電話ください。',
+        r.rejected.map(t => TRIP_TH[t]).join(', ') + ' เลยเวลาปิดรับ ไม่ได้บันทึก หากจำเป็นโปรดโทรหาโรงเรียน') : '');
+      const what = () => escapeHtml(names) + '<br>' + escapeHtml(when) + '　' + typeText(typeKey);
       if (r.status === 'withdrawn') { // it cancelled a request staff had not looked at yet: nothing is left to review
-        showResult('<strong>取り消しました · ยกเลิกแล้ว</strong><br>先に送った申請を取り消しました。変更はありません。<br>ยกเลิกคำขอที่ส่งไว้ก่อนหน้าแล้ว ไม่มีการเปลี่ยนแปลง<br>' + escapeHtml(names) + '<br>' + escapeHtml(when) + '　' + TYPE_LABEL[typeKey], 'ok');
+        showResult(() => '<strong>' + T('取り消しました', 'ยกเลิกแล้ว') + '</strong><br>' + T('先に送った申請を取り消しました。変更はありません。', 'ยกเลิกคำขอที่ส่งไว้ก่อนหน้าแล้ว ไม่มีการเปลี่ยนแปลง') + '<br>' + what(), 'ok');
         return true;
       }
       if (r.status === 'applied') { // a linked parent's cancel takes effect at once: nothing waits for staff
-        showResult('<strong>変更しました · เปลี่ยนแปลงแล้ว</strong><br>バスの変更を受け付けました。スタッフの確認は不要です。<br>บันทึกการเปลี่ยนแปลงเรียบร้อย ไม่ต้องรอเจ้าหน้าที่'
-          + (r.rejected && r.rejected.length ? '<br><br>※' + r.rejected.map((t) => TRIP_LABEL[t]).join('・') + 'は締切を過ぎているため受付できませんでした。必要な場合はお電話ください。' : ''), 'ok');
+        showResult(() => '<strong>' + T('変更しました', 'เปลี่ยนแปลงแล้ว') + '</strong><br>' + T('バスの変更を受け付けました。スタッフの確認は不要です。', 'บันทึกการเปลี่ยนแปลงเรียบร้อย ไม่ต้องรอเจ้าหน้าที่') + late(), 'ok');
         return true;
       }
-      let html = '<strong>受付しました・確認待ち · รับเรื่องแล้ว รอตรวจสอบ</strong><br>スタッフの確認後に変更されます。<br>ยังไม่เปลี่ยนรายชื่อรถจนกว่าเจ้าหน้าที่จะตรวจสอบ<br>' + escapeHtml(names) + '<br>' + escapeHtml(when) + '　' + TYPE_LABEL[typeKey];
-      if (r.rejected && r.rejected.length) {
-        html += '<br><br>※' + r.rejected.map((t) => TRIP_LABEL[t]).join('・') + 'は締切を過ぎているため受付できませんでした。必要な場合はお電話ください。<br>※' + 'เที่ยวที่เลยเวลาปิดรับไม่ได้บันทึก หากจำเป็นโปรดโทร';
-      }
-      html += r.notification === 'accepted'
-        ? '<br><br>LINEに受付のお知らせを送りました。<br>ส่งข้อความแจ้งการรับเรื่องใน LINE แล้ว'
-        : '<br><br>受け付けましたが、LINEのお知らせを送れませんでした。もう一度送らず、お急ぎの場合は園へお電話ください。<br>รับเรื่องแล้ว แต่ส่งข้อความแจ้งใน LINE ไม่สำเร็จ ไม่ต้องส่งซ้ำ หากเร่งด่วนโปรดโทรหาโรงเรียน'
-          + (r.schoolPhone ? '<br><a class="tel" href="tel:' + escapeHtml(r.schoolPhone.replace(/[^0-9+]/g, '')) + '">' + escapeHtml(r.schoolPhone) + '</a>' : '');
-      showResult(html, 'ok');
+      showResult(() => '<strong>' + T('受付しました・確認待ち', 'รับเรื่องแล้ว รอตรวจสอบ') + '</strong><br>' + T('スタッフの確認後に変更されます。', 'ยังไม่เปลี่ยนรายชื่อรถจนกว่าเจ้าหน้าที่จะตรวจสอบ') + '<br>' + what() + late()
+        + (r.notification === 'accepted'
+          ? '<br><br>' + T('LINEに受付のお知らせを送りました。', 'ส่งข้อความแจ้งการรับเรื่องใน LINE แล้ว')
+          : '<br><br>' + T('受け付けましたが、LINEのお知らせを送れませんでした。もう一度送らず、お急ぎの場合は園へお電話ください。', 'รับเรื่องแล้ว แต่ส่งข้อความแจ้งใน LINE ไม่สำเร็จ ไม่ต้องส่งซ้ำ หากเร่งด่วนโปรดโทรหาโรงเรียน') + telLink(r.schoolPhone)), 'ok');
       return true;
   }
 
   // What was sent before, with a button that sends the opposite request (cancel -> undo, 14:00 -> 16:00 -> back to 14:00).
   const UNDO_OF = { cancel_am: 'undo_am', cancel_pm: 'undo_pm', to16: 'to14', to14: 'to16' };
-  const STATE_LABEL = { approved: '承認済み · อนุมัติแล้ว', pending: '確認待ち · รอตรวจสอบ' };
+  const STATE_LABEL = { approved: ['承認済み', 'อนุมัติแล้ว'], pending: ['確認待ち', 'รอตรวจสอบ'] };
+  const stateText = (k) => (STATE_LABEL[k] ? T(STATE_LABEL[k][0], STATE_LABEL[k][1]) : '');
   function renderRecent(items) {
+    state.recent = items;
     const list = $('recentList');
     list.replaceChildren();
     const rows = (Array.isArray(items) ? items : []).filter(x => UNDO_OF[x.type]);
@@ -657,9 +690,9 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     rows.forEach(x => {
       const row = document.createElement('div'); row.className = 'child-entry';
       const text = document.createElement('div');
-      text.textContent = x.name + ' · ' + x.date + (x.endDate ? ' 〜 ' + x.endDate : '') + ' · ' + TYPE_LABEL[x.type] + ' · ' + STATE_LABEL[x.state];
+      text.textContent = x.name + ' · ' + x.date + (x.endDate ? ' 〜 ' + x.endDate : '') + ' · ' + typeText(x.type) + ' · ' + stateText(x.state);
       const button = document.createElement('button'); button.type = 'button'; button.className = 'secondary';
-      button.textContent = '取り消す · ยกเลิกคำขอนี้';
+      button.textContent = T('取り消す', 'ยกเลิกคำขอนี้');
       button.onclick = async () => {
         button.disabled = true; show('e-recent', false); // one press sends it: taking back a wrong tap must be quick
         try {
@@ -687,10 +720,10 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       await liffReady;
       const r = await call({ action: 'notice_pref', idToken: liff.getIDToken(), off: !want });
       if (!r.ok) throw new Error(r.error);
-      msg.textContent = want ? 'お知らせを受け取ります。· เปิดรับแจ้งเตือนแล้ว' : 'お知らせを停止しました。· ปิดการแจ้งเตือนแล้ว';
+      if (want) setT(msg, 'お知らせを受け取ります。', 'เปิดรับแจ้งเตือนแล้ว'); else setT(msg, 'お知らせを停止しました。', 'ปิดการแจ้งเตือนแล้ว');
     } catch (_) {
       box.checked = !want;
-      msg.textContent = '保存できませんでした。もう一度お試しください。· บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง';
+      setT(msg, '保存できませんでした。もう一度お試しください。', 'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง');
     }
     show('noticeMsg', true); box.disabled = false;
   }
@@ -701,7 +734,7 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
     if (cached) {
       try { renderForm(Object.assign({}, cached, { today: todayBangkok() })); drawn = true; } catch (_) { drawn = false; }
     }
-    if (!drawn) { show('loading', true); $('loading').textContent = '読み込み中… · กำลังโหลด…'; }
+    if (!drawn) show('loading', true);
     try {
       liffReady = loadLiff().then(() => liff.init({ liffId: LIFF_ID }));
       await liffReady;
@@ -714,9 +747,33 @@ a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var
       console.error(e);
       if (drawn) return; // the saved copy stays usable; submitting still checks everything on the server
       show('loading', true);
-      $('loading').textContent = '読み込みに失敗しました。LINEアプリから開き直してください。· โหลดไม่สำเร็จ โปรดเปิดใหม่จากแอป LINE';
+      setT($('loading'), '読み込みに失敗しました。LINEアプリから開き直してください。', 'โหลดไม่สำเร็จ โปรดเปิดใหม่จากแอป LINE');
     }
   }
+
+  // The flags in the header. Static text switches by CSS (<x-ja>/<x-th>); text drawn by the script is redrawn here.
+  function applyLang() {
+    try { document.documentElement.setAttribute('data-lang', lang); document.documentElement.lang = lang; } catch (_) { /* no page */ }
+    document.querySelectorAll('[data-lang-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.langSet === lang)));
+  }
+  function setLang(next) {
+    if (next !== 'ja' && next !== 'th') return;
+    lang = next;
+    try { localStorage.setItem(LANG_KEY, next); } catch (_) { /* not kept: still switches now */ }
+    applyLang();
+    document.querySelectorAll('[data-ja]').forEach(el => { el.textContent = T(el.dataset.ja, el.dataset.th); });
+    [...$('manualChildren').children].forEach(fillEnrollment);
+    refreshSpan();
+    renderDates();
+    if (state.recent) renderRecent(state.recent);
+    if (pending && !$('sumPage').classList.contains('hidden')) openSummary();
+    if (lastResult && !$('result').classList.contains('hidden')) lastResult();
+    ['e-submit', 'e-multi'].forEach(id => show(id, false)); // one-off messages: shown again in the new language if it happens again
+  }
+  try {
+    applyLang();
+    document.querySelectorAll('[data-lang-set]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.langSet)));
+  } catch (_) { /* no flags on this page: the form still works in the language chosen above */ }
   $('noticeOn').addEventListener('change', onNoticeChange);
   $('noticeOn').addEventListener('input', ev => ev.stopPropagation());
   $('form').addEventListener('submit', onSubmit);
