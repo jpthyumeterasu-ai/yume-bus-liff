@@ -4,11 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yume Bus 変更連絡</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Fonts load without blocking the first paint; text uses system fonts until they arrive. -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+Thai+Looped:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+Thai+Looped:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap"></noscript>
 <!-- Open the connections the page needs early; the LIFF SDK itself is loaded by the script below, after the saved form is drawn. -->
 <link rel="preconnect" href="https://static.line-scdn.net">
 <link rel="preconnect" href="https://script.google.com">
@@ -46,6 +41,50 @@ html:not([data-lang=th]) x-th,html[data-lang=th] x-ja{display:none}
 .lang{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.lang-k{font:700 9px/1 "Space Grotesk",system-ui,sans-serif;letter-spacing:.16em;color:var(--muted)}.lang-row{display:flex;gap:6px}.lang button{min-height:34px;width:42px;padding:0;border-radius:12px;font-size:20px;line-height:1;opacity:.5;box-shadow:none}.lang button[aria-pressed=true]{opacity:1;border:2px solid var(--blue);background:var(--blue-bg)}
 html[data-lang=th] label.opt[data-kth]::before{content:attr(data-kth);font-size:12px}
 .grp{margin:14px 0 6px;font-weight:700;font-size:14px;color:#0F3F94}.grp .sub{display:block;font-weight:400;font-size:11px;color:#566}.grp-undo{margin-top:20px;padding-top:12px;border-top:1.5px dashed #0F3F94}
+/* School-site look (横手 2026-12-16: "yume-terasu.com を元にデザインを整頓"), taken from the site itself: white page, centred headings
+   with a short blue rule under them, pale blue and pale pink rounded panels, thin grey lines, black-outlined pill buttons with ›,
+   the system Japanese font (no web fonts to load). */
+:root{--blue:#5f8cad;--blue-2:#4a7596;--blue-bg:#ecf5fd;--ink:#333;--muted:#777;--cream:#fff;--card:#ecf5fd;--warn-bg:#fdf7d8;--warn:#6b5600;--err:#c0392b;--pink-soft:#fbeef5;--line:#e2e2e2;--hair:1px solid var(--line)}
+body{background:#fff;color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","BIZ UDPGothic",Meiryo,"Noto Sans JP","Noto Sans Thai",system-ui,sans-serif;letter-spacing:.03em}
+header{border-bottom:var(--hair);background:#fff}
+.brand-mark{border:0;border-radius:50%;background:var(--blue)}.brand-mark svg{color:#fff}
+.brand,.lang-k{font-family:inherit;letter-spacing:.08em;color:var(--blue)}
+header h1{font-weight:700;color:var(--ink)}
+.welcome{margin:4px 0 0;padding:0;border:0;background:none;text-align:center;font-size:14px;font-weight:500;color:var(--ink)}.welcome::before{display:none}
+.card{border:0;border-radius:28px;background:var(--card);box-shadow:none;padding:26px 18px 24px}.card::after{display:none}
+#linkedCard,#manualFields{background:var(--pink-soft)}
+.note-card{background:#fff;border:var(--hair)}
+.q{display:block;padding:0 0 14px;margin-bottom:4px;text-align:center;font-size:17px;font-weight:700;background:linear-gradient(var(--blue),var(--blue)) center bottom/40px 2px no-repeat}.q::before{display:none}
+.q .sub{margin-top:4px}
+input[type=date],input[type=text],input[type=tel],select,textarea{border:1px solid #d4d4d4;border-radius:10px;background:#fff;font-family:inherit;color:var(--ink)}
+input[type=tel]{font-size:16px;width:100%;min-height:50px;padding:10px 16px}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(95,140,173,.2)}
+input::placeholder{color:#bbb;font-weight:400}
+label.opt{background:#fff;border:1px solid #d4d4d4;border-radius:14px}label.opt>span{font-weight:500}
+label.opt input{border:1px solid #bbb;border-radius:6px}
+label.opt[data-k]::before{border:1px solid #d4d4d4;color:var(--blue);font-weight:700}
+label.opt:has(input:checked){border:2px solid var(--blue);background:#fff}
+#linkedChildren label.opt{border-radius:14px}
+#linkedChildren label.opt:has(input:checked){border:2px solid var(--blue);background:#fff;color:var(--ink)}#linkedChildren label.opt:has(input:checked) .sub{color:var(--muted)}
+#linkedChildren label.opt input:checked{background-color:var(--blue);border-color:var(--blue)}
+.child-entry{border:0;border-radius:18px;background:#fff}
+button{border:1.5px solid var(--ink);color:var(--ink);background:#fff;font-weight:700;letter-spacing:.08em}
+.secondary{background:#fff}
+#submit{background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:none;letter-spacing:.12em}#submit::after{content:"\203A";width:auto;height:auto;background:none;color:var(--ink);font-size:22px}
+#cutoffNote:not(:empty){padding:12px 0 0;border:0;border-top:var(--hair);border-radius:0;background:none;color:var(--muted);text-align:center}#cutoffNote:not(:empty)::before{content:none}
+.warn{border:0;border-radius:14px}.ok{border:0;border-radius:14px}
+.err{border-radius:10px}
+#loading{border:0;background:var(--blue-bg);border-radius:28px}#loading::before{border-color:#c8e3f7;border-top-color:var(--blue)}
+#result::before{border:0;background:var(--warn-bg)}
+a.tel{border:1.5px solid var(--ink);color:var(--ink)}
+.grp{color:var(--blue);font-weight:700}.grp-undo{border-top:var(--hair)}
+.lang button{border:1px solid var(--line)}
+#manualChildren .child-entry>strong::before{background:var(--blue)}
+.footer{color:var(--muted)}
+.field-title{font-size:14px;font-weight:700}.field-title+.sub,.field-title .sub{margin-top:-6px}
+.parent-block{display:grid;gap:8px;margin-bottom:4px}
+.name-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.name-pair label{font-size:13px;font-weight:700;min-width:0}.name-pair input{display:block;margin-top:4px}
+:focus-visible{outline-color:var(--blue)}
 </style>
 </head>
 <body>
@@ -114,17 +153,26 @@ html[data-lang=th] label.opt[data-kth]::before{content:attr(data-kth);font-size:
     <div id="manualFields" class="card">
       <div class="q"><x-ja>お子さまの登録</x-ja><x-th>ลงทะเบียนเด็ก</x-th><span class="sub"><x-ja>バスの変更は送信されません</x-ja><x-th>ไม่ต้องแจ้งเปลี่ยนรถ</x-th></span></div>
       <p class="warn"><x-ja>テスト中は架空の情報のみ入力してください。<br>登録のみです。バスの変更は送信されません。スタッフの確認後、フォームでお子さまを選べます。</x-ja><x-th>ช่วงทดลองใช้ข้อมูลสมมติเท่านั้น<br>เป็นการลงทะเบียนเท่านั้น ไม่มีการแจ้งเปลี่ยนรถ หลังเจ้าหน้าที่ตรวจสอบจะเลือกลูกในฟอร์มได้</x-th></p>
-      <label for="parentName"><x-ja>保護者名（任意）</x-ja><x-th>ชื่อผู้ปกครอง (ไม่จำเป็น)</x-th></label>
-      <input id="parentName" type="text" maxlength="100" autocomplete="off">
+      <!-- Parent details are asked once, at the first registration (横手 2026-12-16); a linked parent adding another child skips them. -->
+      <div id="parentBlock" class="parent-block">
+        <div class="field-title"><x-ja>保護者氏名</x-ja><x-th>ชื่อผู้ปกครอง</x-th><span class="sub"><x-ja>ローマ字表記でお願いします</x-ja><x-th>กรุณากรอกเป็นตัวอักษรโรมัน</x-th></span></div>
+        <div class="name-pair">
+          <label><span><x-ja>姓</x-ja><x-th>นามสกุล</x-th></span><input id="parentSei" type="text" maxlength="50" autocomplete="off" autocapitalize="characters" placeholder="YAMADA"></label>
+          <label><span><x-ja>名</x-ja><x-th>ชื่อ</x-th></span><input id="parentMei" type="text" maxlength="50" autocomplete="off" autocapitalize="characters" placeholder="HANAKO"></label>
+        </div>
+        <label for="parentPhone" class="field-title"><x-ja>緊急連絡先</x-ja><x-th>เบอร์ติดต่อฉุกเฉิน</x-th></label>
+        <input id="parentPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel">
+        <div id="e-phone" class="err hidden"><x-ja>電話番号は数字で入力してください。</x-ja><x-th>กรอกเบอร์โทรเป็นตัวเลข</x-th></div>
+      </div>
       <div id="manualChildren"></div>
       <button id="addChild" class="secondary" type="button">＋ <x-ja>お子さまを追加</x-ja><x-th>เพิ่มเด็กอีกคน</x-th></button>
-      <div id="e-manual" class="err hidden"><x-ja>お子さまの氏名・園舎・クラスを入力してください。</x-ja><x-th>กรอกชื่อเด็ก สาขา และห้องให้ครบ</x-th></div>
+      <div id="e-manual" class="err hidden"><x-ja>お子さまの姓・名・園舎・クラスを入力してください。</x-ja><x-th>กรอกนามสกุล ชื่อเด็ก สาขา และห้องให้ครบ</x-th></div>
       <button id="backRequest" class="secondary hidden" type="button"><x-ja>戻る</x-ja><x-th>กลับไปแจ้งเปลี่ยนรถ</x-th></button>
     </div>
 
 
     <div class="card note-card">
-      <label class="q" for="note"><x-ja>備考（任意）</x-ja><x-th>หมายเหตุ (ไม่จำเป็นต้องกรอก)</x-th></label>
+      <label class="q" for="note"><x-ja>備考</x-ja><x-th>หมายเหตุ</x-th></label>
       <textarea id="note" rows="2" maxlength="300"></textarea>
     </div>
 
@@ -186,7 +234,7 @@ html[data-lang=th] label.opt[data-kth]::before{content:attr(data-kth);font-size:
   // ==== Fill these two values (see README.md) ====
   // Stamped with a build id when the page is published to GitHub Pages ('dev' = local copy, no check). LINE's browser may keep an old
   // copy of this page; on open, the page asks the server for the newest copy and reloads itself once if the build id differs.
-  const BUILD = '20261215044208';
+  const BUILD = 'dev';
   (async function selfUpdate() {
     try {
       if (BUILD === 'dev' || typeof fetch !== 'function') return;
@@ -259,6 +307,7 @@ html[data-lang=th] label.opt[data-kth]::before{content:attr(data-kth);font-size:
     document.querySelectorAll('.date-card, .action-card, .note-card').forEach(el => el.classList.toggle('hidden', register));
     show('cutoffNote', !register);
     show('manualFields', register);
+    show('parentBlock', !state.linked.length);
     show('linkedCard', !register && state.linked.length > 0);
     show('recentCard', !register && !!state.hasRecent);
     show('backRequest', register && state.linked.length > 0);
@@ -399,19 +448,31 @@ html[data-lang=th] label.opt[data-kth]::before{content:attr(data-kth);font-size:
     const title = document.createElement('strong');
     setT(title, 'お子さま', 'เด็ก');
     entry.appendChild(title);
-    [['name', 'お子さまの氏名', 'ชื่อ–นามสกุลเด็ก', 100], ['branch', '園舎', 'สาขา', 50], ['cls', 'クラス', 'ห้องเรียน', 50]].forEach(([field, ja, th, max]) => {
+    // The child's name in romaji, family name (姓) and given name (名) in two boxes (横手 2026-12-16).
+    const nameTitle = document.createElement('div');
+    nameTitle.className = 'field-title';
+    setT(nameTitle, 'お子さまの氏名', 'ชื่อเด็ก');
+    const hint = document.createElement('span');
+    hint.className = 'sub';
+    setT(hint, 'ローマ字表記でお願いします', 'กรุณากรอกเป็นตัวอักษรโรมัน');
+    entry.appendChild(nameTitle); entry.appendChild(hint);
+    const pair = document.createElement('div');
+    pair.className = 'name-pair';
+    entry.appendChild(pair);
+    [['sei', '姓', 'นามสกุล', 50], ['mei', '名', 'ชื่อ', 50], ['branch', '園舎', 'สาขา', 50], ['cls', 'クラス', 'ห้องเรียน', 50]].forEach(([field, ja, th, max]) => {
+      const typed = field === 'sei' || field === 'mei';
       const label = document.createElement('label');
       const cap = document.createElement('span');
       setT(cap, ja, th);
       label.appendChild(cap);
-      const input = document.createElement(field === 'name' ? 'input' : 'select');
+      const input = document.createElement(typed ? 'input' : 'select');
       input.dataset.field = field;
-      if (field === 'name') { input.type = 'text'; input.maxLength = max; input.autocomplete = 'off'; input.autocapitalize = 'characters'; input.addEventListener('input', () => upperName(input)); }
+      if (typed) { input.type = 'text'; input.maxLength = max; input.autocomplete = 'off'; input.autocapitalize = 'characters'; input.placeholder = field === 'sei' ? 'YAMADA' : 'TARO'; input.addEventListener('input', () => upperName(input)); }
       if (field === 'branch') input.addEventListener('change', () => {
         entry.querySelector('[data-field="cls"]').value = '';
         fillEnrollment(entry);
       });
-      label.appendChild(input); entry.appendChild(label);
+      label.appendChild(input); (typed ? pair : entry).appendChild(label);
     });
     if (list.children.length) {
       const remove = document.createElement('button');
@@ -434,12 +495,20 @@ html[data-lang=th] label.opt[data-kth]::before{content:attr(data-kth);font-size:
     try { if (typeof at === 'number') input.setSelectionRange(at, at); } catch (_) { /* no cursor to restore */ }
   }
 
+  // Each child as { name, branch, cls }: the name is 姓 and 名 joined ("YAMADA TARO"), capitals, single spaces.
+  const cleanName = (value) => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase();
   function manualChildren() {
-    return [...$('manualChildren').children].map(entry => Object.fromEntries(
-      [...entry.querySelectorAll('[data-field]')].map(input => [input.dataset.field,
-        input.dataset.field === 'name' ? input.value.trim().replace(/\s+/g, ' ').toUpperCase() : input.value.trim()])
-    ));
+    return [...$('manualChildren').children].map(entry => {
+      const v = Object.fromEntries([...entry.querySelectorAll('[data-field]')].map(input => [input.dataset.field, input.value.trim()]));
+      const name = 'name' in v ? cleanName(v.name) : cleanName([v.sei, v.mei].filter(Boolean).join(' '));
+      return { name, branch: v.branch || '', cls: v.cls || '' };
+    });
   }
+  // Both the family and the given name are needed for every child.
+  const namePartMissing = () => [...$('manualChildren').children].some(entry =>
+    [...entry.querySelectorAll('[data-field]')].some(input => (input.dataset.field === 'sei' || input.dataset.field === 'mei') && !input.value.trim()));
+  const parentNameValue = () => cleanName([$('parentSei').value, $('parentMei').value].filter(s => s.trim()).join(' '));
+  const PHONE_OK = /^[0-9+\-() ]{6,20}$/;
 
   async function call(payload) {
     // text/plain avoids a CORS preflight to Apps Script
@@ -544,19 +613,23 @@ html[data-lang=th] label.opt[data-kth]::before{content:attr(data-kth);font-size:
 
   // Registration only: details of a child, no date and no bus change.
   async function submitRegistration() {
-    ['e-manual', 'e-submit'].forEach((id) => show(id, false));
+    ['e-manual', 'e-phone', 'e-submit'].forEach((id) => show(id, false));
     const typed = manualChildren();
-    if (!typed.length || typed.some(c => !c.name || !c.branch || !c.cls)) { show('e-manual', true); return; }
+    if (!typed.length || namePartMissing() || typed.some(c => !c.name || !c.branch || !c.cls)) { show('e-manual', true); return; }
+    const askParent = !state.linked.length;
+    const phone = askParent ? $('parentPhone').value.trim().replace(/\s+/g, ' ') : '';
+    if (phone && !PHONE_OK.test(phone)) { show('e-phone', true); return; }
     $('submit').disabled = true;
     try {
       await liffReady;
       await echo(['【お子さまの登録のご連絡】', '■ お子さま：' + typed.length + '名']);
-      const r = await call({ action: 'register_child', idToken: liff.getIDToken(), parentName: $('parentName').value.trim(), children: typed });
+      const r = await call({ action: 'register_child', idToken: liff.getIDToken(), parentName: askParent ? parentNameValue() : '', phone, children: typed });
       if (!r.ok) throw new Error(r.error || 'error');
       showResult(() => '<strong>' + T('登録を受け付けました', 'รับเรื่องลงทะเบียนแล้ว') + '</strong><br>'
         + T('スタッフが確認します。確認が終わると、フォームでお子さまを選んで送信できます。', 'เจ้าหน้าที่จะตรวจสอบ เมื่อเสร็จแล้วจะเลือกลูกในฟอร์มได้') + '<br>' + escapeHtml(typed.map(c => c.name).join(T('、', ', ')))
         + (r.notification === 'accepted' ? '<br><br>' + T('LINEに受付のお知らせを送りました。', 'ส่งข้อความแจ้งการรับเรื่องใน LINE แล้ว') : ''), 'ok');
     } catch (e) {
+      if (e.message === 'invalid_phone') { show('e-phone', true); $('submit').disabled = false; return; }
       $('e-submit').textContent = e.message === 'invalid_enrollment' ? ENROLL_CHANGED() : SEND_FAILED();
       show('e-submit', true);
       $('submit').disabled = false;
@@ -791,6 +864,7 @@ html[data-lang=th] label.opt[data-kth]::before{content:attr(data-kth);font-size:
   $('showManual').addEventListener('click', () => setMode('register'));
   $('backRequest').addEventListener('click', () => setMode('request'));
   $('linkedChildren').addEventListener('change', refreshTypeOptions);
+  ['parentSei', 'parentMei'].forEach(id => $(id).addEventListener('input', () => upperName($(id))));
   main();
 </script>
 </body>
