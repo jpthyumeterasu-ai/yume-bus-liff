@@ -159,7 +159,9 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
            No parent name since the 2026-12-17 meeting: the server keeps the LINE profile name instead. -->
       <div id="parentBlock" class="parent-block">
         <label for="parentPhone" class="field-title"><x-ja>緊急連絡先</x-ja><x-th>เบอร์ติดต่อฉุกเฉิน</x-th></label>
-        <input id="parentPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel">
+        <!-- BIG 2026-12-17: tell parents plainly that this must be a Thai number. Only the wording asks; any digits are still accepted. -->
+        <span id="phoneHint" class="sub"><x-ja>タイの電話番号を入力してください（例：081-234-5678）</x-ja><x-th>กรุณากรอกเบอร์โทรศัพท์ไทย (เช่น 081-234-5678)</x-th></span>
+        <input id="parentPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="081-234-5678" aria-describedby="phoneHint">
         <div id="e-phone" class="err hidden"><x-ja>電話番号は数字で入力してください。</x-ja><x-th>กรอกเบอร์โทรเป็นตัวเลข</x-th></div>
       </div>
       <div id="manualChildren"></div>
