@@ -83,6 +83,8 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
 .footer{color:var(--muted)}
 .field-title{font-size:14px;font-weight:700}.field-title+.sub,.field-title .sub{margin-top:-6px}
 .parent-block{display:grid;gap:8px;margin-bottom:4px}
+#result .cutoff-red{margin:14px 0 0;color:#D0021B;font-weight:900;line-height:1.6}#result .self-check{margin:14px 0 0;font-size:13px;line-height:1.7}
+#result .reg-list{list-style:none;margin:12px auto 0;padding:0;max-width:320px;text-align:left}#result .reg-list li{padding:8px 0;border-bottom:var(--hair);font-weight:700}#result .reg-list li span{display:block;font-size:12px;font-weight:400;color:var(--muted)}
 .name-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.name-pair label{font-size:13px;font-weight:700;min-width:0}.name-pair input{display:block;margin-top:4px}
 :focus-visible{outline-color:var(--blue)}
 </style>
@@ -153,13 +155,9 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
     <div id="manualFields" class="card">
       <div class="q"><x-ja>お子さまの登録</x-ja><x-th>ลงทะเบียนเด็ก</x-th><span class="sub"><x-ja>バスの変更は送信されません</x-ja><x-th>ไม่ต้องแจ้งเปลี่ยนรถ</x-th></span></div>
       <p class="warn"><x-ja>テスト中は架空の情報のみ入力してください。<br>登録のみです。バスの変更は送信されません。スタッフの確認後、フォームでお子さまを選べます。</x-ja><x-th>ช่วงทดลองใช้ข้อมูลสมมติเท่านั้น<br>เป็นการลงทะเบียนเท่านั้น ไม่มีการแจ้งเปลี่ยนรถ หลังเจ้าหน้าที่ตรวจสอบจะเลือกลูกในฟอร์มได้</x-th></p>
-      <!-- Parent details are asked once, at the first registration (横手 2026-12-16); a linked parent adding another child skips them. -->
+      <!-- The emergency phone is asked once, at the first registration; a linked parent adding another child skips it.
+           No parent name since the 2026-12-17 meeting: the server keeps the LINE profile name instead. -->
       <div id="parentBlock" class="parent-block">
-        <div class="field-title"><x-ja>保護者氏名</x-ja><x-th>ชื่อผู้ปกครอง</x-th><span class="sub"><x-ja>ローマ字表記でお願いします</x-ja><x-th>กรุณากรอกเป็นตัวอักษรโรมัน</x-th></span></div>
-        <div class="name-pair">
-          <label><span><x-ja>姓</x-ja><x-th>นามสกุล</x-th></span><input id="parentSei" type="text" maxlength="50" autocomplete="off" autocapitalize="characters" placeholder="YAMADA"></label>
-          <label><span><x-ja>名</x-ja><x-th>ชื่อ</x-th></span><input id="parentMei" type="text" maxlength="50" autocomplete="off" autocapitalize="characters" placeholder="HANAKO"></label>
-        </div>
         <label for="parentPhone" class="field-title"><x-ja>緊急連絡先</x-ja><x-th>เบอร์ติดต่อฉุกเฉิน</x-th></label>
         <input id="parentPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel">
         <div id="e-phone" class="err hidden"><x-ja>電話番号は数字で入力してください。</x-ja><x-th>กรอกเบอร์โทรเป็นตัวเลข</x-th></div>
@@ -507,7 +505,6 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   // Both the family and the given name are needed for every child.
   const namePartMissing = () => [...$('manualChildren').children].some(entry =>
     [...entry.querySelectorAll('[data-field]')].some(input => (input.dataset.field === 'sei' || input.dataset.field === 'mei') && !input.value.trim()));
-  const parentNameValue = () => cleanName([$('parentSei').value, $('parentMei').value].filter(s => s.trim()).join(' '));
   const PHONE_OK = /^[0-9+\-() ]{6,20}$/;
 
   async function call(payload) {
@@ -519,6 +516,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   function renderForm(data) {
     state.schoolPhone = data.schoolPhone;
     state.today = data.today;
+    state.cutoff = data.testIgnoreCutoff ? null : { am: data.cutoffMorning, pm: data.cutoffAfternoon };
     state.enrollmentOptions = Array.isArray(data.enrollmentOptions) ? data.enrollmentOptions : [];
     if (!state.enrollmentOptions.length) throw new Error('missing_enrollment_options');
     [...$('manualChildren').children].forEach(fillEnrollment);
@@ -598,6 +596,13 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   }
 
   // html: a string, or a function that builds it (so the page can be redrawn in the other language).
+  // Cut-off times in red on the result pages (meeting 2026-12-17), so the parent knows until when a change can still be made.
+  const cutoffLine = () => state.cutoff && state.cutoff.am
+    ? '<p class="cutoff-red">' + T('変更できるのは当日の締切まで：朝便 ' + escapeHtml(state.cutoff.am) + '／帰り便 ' + escapeHtml(state.cutoff.pm),
+        'เปลี่ยนแปลงได้ถึงเวลาปิดรับของวันนั้น: เช้า ' + escapeHtml(state.cutoff.am) + ' / กลับ ' + escapeHtml(state.cutoff.pm)) + '</p>'
+    : '';
+  const selfCheck = () => '<p class="self-check">' + T('バスはこの内容で運行します。内容にお間違いがないか、保護者さまの責任でご確認ください。',
+    'รถจะวิ่งตามข้อมูลนี้ กรุณาตรวจสอบความถูกต้องภายใต้ความรับผิดชอบของผู้ปกครอง') + '</p>';
   let lastResult = null;
   function showResult(html, cls) {
     show('form', false);
@@ -623,10 +628,11 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
     try {
       await liffReady;
       await echo(['【お子さまの登録のご連絡】', '■ お子さま：' + typed.length + '名']);
-      const r = await call({ action: 'register_child', idToken: liff.getIDToken(), parentName: askParent ? parentNameValue() : '', phone, children: typed });
+      const r = await call({ action: 'register_child', idToken: liff.getIDToken(), parentName: '', phone, children: typed });
       if (!r.ok) throw new Error(r.error || 'error');
       showResult(() => '<strong>' + T('登録を受け付けました', 'รับเรื่องลงทะเบียนแล้ว') + '</strong><br>'
-        + T('スタッフが確認します。確認が終わると、フォームでお子さまを選んで送信できます。', 'เจ้าหน้าที่จะตรวจสอบ เมื่อเสร็จแล้วจะเลือกลูกในฟอร์มได้') + '<br>' + escapeHtml(typed.map(c => c.name).join(T('、', ', ')))
+        + T('スタッフが確認します。確認が終わると、フォームでお子さまを選んで送信できます。', 'เจ้าหน้าที่จะตรวจสอบ เมื่อเสร็จแล้วจะเลือกลูกในฟอร์มได้') + '<ul class="reg-list">' + typed.map(c => '<li>' + escapeHtml(c.name) + '<span>' + escapeHtml([c.branch, c.cls].filter(Boolean).join(' · ')) + '</span></li>').join('') + '</ul>'
+        + selfCheck() + cutoffLine()
         + (r.notification === 'accepted' ? '<br><br>' + T('LINEに受付のお知らせを送りました。', 'ส่งข้อความแจ้งการรับเรื่องใน LINE แล้ว') : ''), 'ok');
     } catch (e) {
       if (e.message === 'invalid_phone') { show('e-phone', true); $('submit').disabled = false; return; }
@@ -739,7 +745,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
         return true;
       }
       if (r.status === 'applied') { // a linked parent's cancel takes effect at once: nothing waits for staff
-        showResult(() => '<strong>' + T('変更しました', 'เปลี่ยนแปลงแล้ว') + '</strong><br>' + T('バスの変更を受け付けました。スタッフの確認は不要です。', 'บันทึกการเปลี่ยนแปลงเรียบร้อย ไม่ต้องรอเจ้าหน้าที่') + late(), 'ok');
+        showResult(() => '<strong>' + T('変更しました', 'เปลี่ยนแปลงแล้ว') + '</strong><br>' + T('バスの変更を受け付けました。スタッフの確認は不要です。', 'บันทึกการเปลี่ยนแปลงเรียบร้อย ไม่ต้องรอเจ้าหน้าที่') + late() + cutoffLine(), 'ok');
         return true;
       }
       showResult(() => '<strong>' + T('受付しました・確認待ち', 'รับเรื่องแล้ว รอตรวจสอบ') + '</strong><br>' + T('スタッフの確認後に変更されます。', 'ยังไม่เปลี่ยนรายชื่อรถจนกว่าเจ้าหน้าที่จะตรวจสอบ') + '<br>' + what() + late()
@@ -864,7 +870,6 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   $('showManual').addEventListener('click', () => setMode('register'));
   $('backRequest').addEventListener('click', () => setMode('request'));
   $('linkedChildren').addEventListener('change', refreshTypeOptions);
-  ['parentSei', 'parentMei'].forEach(id => $(id).addEventListener('input', () => upperName($(id))));
   main();
 </script>
 </body>
