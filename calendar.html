@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ユメカレンダー</title>
+<!-- ユメカレンダー: parents choose next month's attendance days (opened as https://liff.line.me/<LIFF_ID>/calendar.html).
+     Same LINE login and Apps Script backend as the bus form (actions init_calendar / save_calendar).
+     Rules shown here (days per week, deadline) are drafts from the 12/18 meeting, not school policy yet. -->
+<link rel="preconnect" href="https://static.line-scdn.net">
+<link rel="preconnect" href="https://script.google.com">
+<style>
+:root{--blue:#5f8cad;--blue-d:#3f6c8d;--blue-bg:#eaf3f9;--pink:#f13894;--pink-bg:#fde8f2;--ink:#33414d;--muted:#6f7c87;--line:#cfdbe4;--bg:#f7fafc;--card:#fff;--ok:#2f8f6b;--ok-bg:#e3f4ec;--warn:#8a6200;--warn-bg:#fff3d1;--red:#d6303a}
+*{box-sizing:border-box}html{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Noto Sans Thai",sans-serif}
+button{font:inherit;cursor:pointer}
+html[lang=ja] x-th,html[lang=th] x-ja{display:none}
+.phone{max-width:440px;margin:0 auto;padding:12px 14px 40px}
+header.app{display:flex;align-items:center;gap:10px;padding:6px 2px 12px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:900;flex:none}
+header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font-size:12px;color:var(--muted)}
+.flags{margin-left:auto;display:flex;gap:4px}.flags button{border:1.5px solid var(--line);background:#fff;border-radius:999px;min-width:44px;min-height:36px;font-size:18px}.flags button[aria-pressed=true]{border-color:var(--blue);background:var(--blue-bg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:14px;color:var(--blue-d)}
+.kids{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.kid{flex:1;min-width:120px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:9px 11px;color:var(--ink)}
+.kid b{display:block;font-size:14px}.kid small{display:block;font-size:11.5px;color:var(--muted)}
+.kid[aria-pressed=true]{border-color:var(--blue);background:var(--blue-bg)}
+.pill{display:inline-block;margin-top:4px;padding:1px 9px;border-radius:999px;font-size:11px;font-weight:700}
+.pill.paid{background:var(--ok-bg);color:var(--ok)}.pill.unpaid{background:var(--warn-bg);color:var(--warn)}.pill.sent{background:var(--blue-bg);color:var(--blue-d)}
+.plan{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px;margin:0}.plan dt{color:var(--muted)}.plan dd{margin:0;font-weight:700}
+.deadline{margin-top:10px;padding:8px 12px;border-radius:12px;background:#fff0f1;color:var(--red);font-weight:700;font-size:13.5px}
+.cal-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.cal-head b{font-size:17px}
+.counter{font-size:13px;color:var(--muted)}.counter strong{color:var(--blue-d);font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dow{text-align:center;font-size:11.5px;color:var(--muted);padding-bottom:2px}.dow.we{color:#b7c0c8}
+.day{position:relative;aspect-ratio:1/1.08;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-weight:700;font-size:15px;padding:4px 0 0;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.day small{font-size:9px;font-weight:400;line-height:1.1;color:var(--muted)}
+.day.out{visibility:hidden}.day.off{background:#eef1f4;border-color:#eef1f4;color:#b2bbc3;cursor:default}
+.day.hol{background:var(--pink-bg);border-color:var(--pink-bg);color:var(--pink);cursor:default}.day.hol small{color:var(--pink)}
+.day.on{background:var(--blue);border-color:var(--blue);color:#fff}.day.on small{color:#e6f0f7}
+.day:disabled{cursor:default}
+.day:focus-visible,.kid:focus-visible,button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--muted)}.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:4px}
+.msg{min-height:20px;margin-top:8px;font-size:13px;color:var(--red);font-weight:700}
+.lock{text-align:center;padding:26px 14px}.lock .big{font-size:34px}.lock p{margin:6px 0 0}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed var(--line);font-size:14px}.list li:first-child{border-top:0}
+.sw{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}.sw input{width:22px;height:22px;accent-color:var(--blue)}
+.empty{color:var(--muted);font-size:13px}
+.primary{width:100%;min-height:52px;border:0;border-radius:999px;background:var(--pink);color:#fff;font-weight:900;font-size:16px}.primary:disabled{background:#e7b7cf;cursor:not-allowed}
+.ghost{width:100%;min-height:46px;margin-top:8px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-weight:700}
+.note{font-size:12px;color:var(--muted);margin:8px 2px 0}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(30,40,50,.45);display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .panel{width:100%;max-width:440px;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px 22px;max-height:88vh;overflow:auto}.sheet h3{margin:0 0 10px;font-size:17px}
+.done{text-align:center;padding:30px 10px}.done .mark{width:72px;height:72px;margin:0 auto 10px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font-size:36px;font-weight:900}
+@media (prefers-reduced-motion:no-preference){.day{transition:background .12s,border-color .12s}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="app">
+    <div class="logo">ゆ</div>
+    <div><h1><x-ja>ユメカレンダー</x-ja><x-th>ปฏิทินวันมาเรียน</x-th></h1>
+      <p><x-ja>登園する日を選んでください</x-ja><x-th>เลือกวันที่ลูกจะมาเรียน</x-th></p></div>
+    <div class="flags" role="group" aria-label="言語 / ภาษา"><button type="button" id="lJa" aria-pressed="true" aria-label="日本語">🇯🇵</button><button type="button" id="lTh" aria-pressed="false" aria-label="ภาษาไทย">🇹🇭</button></div>
+  </header>
+  <div id="loading" class="card"><x-ja>読み込み中…</x-ja><x-th>กำลังโหลด…</x-th></div>
+  <div id="app" hidden></div>
+</div>
+<div class="sheet" id="confirm" hidden role="dialog" aria-modal="true" aria-labelledby="cfTitle"><div class="panel" id="cfPanel"></div></div>
+<script>
+  const LIFF_ID = '2012979811-ISuBIZVC';
+  const GAS_URL = 'https://script.google.com/macros/s/AKfycbyysY_gKhsWevbG3shgGnT1L5olb2lfBZJ9hReTjM2RvI_feVSd-QtUiDv4PJ9I6jjnOQ/exec';
+  // ?b=xs uses the school's own server (Xserver) instead of Apps Script. Only these two fixed addresses: the LINE token goes nowhere else.
+  const BACKENDS = { gas: GAS_URL, xs: 'https://yume-terasu.com/yume_bus/api.php' };
+  const apiUrl = () => { const b = new URLSearchParams(location.search).get('b'); return b === 'xs' ? BACKENDS.xs : BACKENDS.gas; };
+  const LANG_KEY = 'yume_lang';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tx = (ja, th) => '<x-ja>' + ja + '</x-ja><x-th>' + th + '</x-th>';
+  const WD_JA = ['日', '月', '火', '水', '木', '金', '土'], WD_TH = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+  const TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const state = { data: null, kid: '', pick: {}, sending: false };
+  let liffReady = null;
+
+  // Pure helpers (tested in tests/calendar-ui.test.cjs).
+  function weekKey(date) { // Monday of the week, as yyyy-mm-dd
+    const p = date.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2])), wd = (d.getUTCDay() + 6) % 7;
+    return new Date(d.getTime() - wd * 86400000).toISOString().slice(0, 10);
+  }
+  function weekCount(days, date) { const w = weekKey(date); return days.filter(d => weekKey(d) === w).length; }
+  // Tapping a day: turn it off, or on when that week still has room. Returns the new list or an error key.
+  function toggleDay(days, date, perWeek) {
+    if (days.includes(date)) return { days: days.filter(d => d !== date) };
+    if (weekCount(days, date) >= perWeek) return { error: 'week_full' };
+    return { days: days.concat(date).sort() };
+  }
+  function dateLabel(d) {
+    const p = d.split('-').map(Number), wd = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+    return tx(p[1] + '月' + p[2] + '日（' + WD_JA[wd] + '）', WD_TH[wd] + ' ' + p[2] + ' ' + TH_MONTH[p[1] - 1]);
+  }
+  function monthLabel(m) { const p = m.split('-').map(Number); return tx(p[0] + '年' + p[1] + '月', TH_MONTH[p[1] - 1] + ' ' + p[0]); }
+  const kidOf = () => state.data.children.find(c => c.id === state.kid);
+  const closed = () => !!state.data.deadline && state.data.today > state.data.deadline;
+
+  function setLang(next) {
+    const lang = next === 'th' ? 'th' : 'ja';
+    document.documentElement.lang = lang;
+    $('lJa').setAttribute('aria-pressed', String(lang === 'ja')); $('lTh').setAttribute('aria-pressed', String(lang === 'th'));
+    try { localStorage.setItem(LANG_KEY, lang); } catch (_) { /* not kept */ }
+  }
+
+  function render() {
+    const d = state.data, app = $('app');
+    app.hidden = false; $('loading').hidden = true;
+    if (!d.children.length) {
+      app.innerHTML = '<div class="card lock"><div class="big">🔗</div><b>' + tx('LINEとお子さまの連携がまだです', 'บัญชี LINE นี้ยังไม่ได้เชื่อมกับเด็ก') + '</b><p class="note">' +
+        tx('先にバス変更フォームから「お子さまを追加」で登録してください。園で確認後に使えます。', 'กรุณาลงทะเบียนเด็กจากฟอร์มรถบัสก่อน ใช้ได้หลังโรงเรียนยืนยัน') + '</p></div>';
+      return;
+    }
+    const kid = kidOf(), pick = state.pick[kid.id];
+    let html = '<div class="card"><h2>' + tx('お子さま', 'เด็ก') + '</h2><div class="kids">' + d.children.map(c => {
+      const pill = !c.plan ? '' : !c.paid ? '<span class="pill unpaid">' + tx('未入金', 'ยังไม่จ่าย') + '</span>'
+        : c.savedAt ? '<span class="pill sent">' + tx('送信済み', 'ส่งแล้ว') + '</span>' : '<span class="pill paid">' + tx('入金済み', 'จ่ายแล้ว') + '</span>';
+      return '<button type="button" class="kid" data-kid="' + esc(c.id) + '" aria-pressed="' + (c.id === kid.id) + '"><b>' + esc(c.name) + '</b><small>' + esc([c.branch, c.cls].filter(Boolean).join(' ')) + '</small>' + pill + '</button>';
+    }).join('') + '</div></div>';
+    if (!kid.plan) {
+      html += '<div class="card lock"><div class="big">📝</div><b>' + monthLabel(d.month) + tx('のプランがまだ登録されていません', ' ยังไม่มีแผนของเด็ก') + '</b><p class="note">' + tx('園にお問い合わせください。', 'กรุณาติดต่อโรงเรียน') + '</p></div>';
+    } else if (!kid.paid) {
+      html += '<div class="card lock"><div class="big">🔒</div><b>' + monthLabel(d.month) + tx('分のお支払いがまだ確認できていません', ' ยังไม่พบการชำระเงิน') + '</b><p class="note">' +
+        tx('お支払いが確認できると、登園日を選べるようになります。', 'เมื่อโรงเรียนยืนยันการชำระเงินแล้ว จะเลือกวันมาเรียนได้') + '</p></div>';
+    } else {
+      const every = !kid.plan.days, ro = every || closed();
+      html += '<div class="card"><h2>' + tx('プラン', 'แผน') + '</h2><dl class="plan"><dt>' + tx('プラン', 'แผน') + '</dt><dd>' + tx(esc(kid.plan.ja), esc(kid.plan.th)) + '</dd>' +
+        '<dt>' + tx('日数', 'จำนวนวัน') + '</dt><dd>' + (every ? tx('毎日', 'ทุกวัน') : tx('週' + kid.plan.days + '日まで', 'สูงสุด ' + kid.plan.days + ' วัน/สัปดาห์')) + '</dd>' +
+        '<dt>' + tx('バス', 'รถบัส') + '</dt><dd>' + (kid.bus ? tx('利用する', 'ใช้') : tx('利用しない', 'ไม่ใช้')) + '</dd></dl>' +
+        (d.deadline ? '<div class="deadline">' + tx('締切 ', 'ปิดรับ ') + dateLabel(d.deadline) + (closed() ? tx('（締め切りました）', ' (ปิดแล้ว)') : '') + '</div>' : '') + '</div>';
+      const days = every ? d.schoolDays : pick.days;
+      html += '<div class="card"><div class="cal-head"><b>' + monthLabel(d.month) + '</b><span class="counter">' + (every ? '' : '<strong>' + days.length + '</strong> ' + tx('日', 'วัน')) + '</span></div>' + grid(days, ro) +
+        '<div class="msg" id="msg" role="status" aria-live="polite"></div><div class="legend"><span><i style="background:var(--blue)"></i>' + tx('登園する日', 'วันมาเรียน') +
+        '</span><span><i style="background:var(--pink-bg)"></i>' + tx('祝日・園休み', 'วันหยุด') + '</span><span><i style="background:#eef1f4"></i>' + tx('土日', 'เสาร์-อาทิตย์') + '</span></div></div>';
+      if (every) html += '<p class="note">' + tx('毎日プランなので、選ぶ必要はありません。', 'แผนทุกวัน ไม่ต้องเลือกวัน') + '</p>';
+      else {
+        html += '<div class="card"><h2>' + tx('選んだ日', 'วันที่เลือก') + (kid.bus ? tx('とバス', ' และรถบัส') : '') + '</h2><ul class="list">' + (days.length ? days.map(x =>
+          '<li><span>' + dateLabel(x) + '</span>' + (kid.bus ? '<label class="sw"><input type="checkbox" data-bus="' + x + '"' + (pick.noBus.includes(x) ? '' : ' checked') + (ro ? ' disabled' : '') + '>' + tx('バス', 'รถ') + '</label>' : '') + '</li>').join('')
+          : '<li class="empty">' + tx('カレンダーの日付をタップしてください', 'แตะวันที่ในปฏิทิน') + '</li>') + '</ul></div>';
+        if (!ro) html += '<button type="button" class="primary" id="toConfirm"' + (days.length ? '' : ' disabled') + '>' + tx('内容を確認する', 'ตรวจสอบก่อนส่ง') + '</button>';
+        if (kid.savedAt) html += '<p class="note">' + tx('送信済み: ', 'ส่งแล้ว: ') + esc(kid.savedAt) + tx('（締切まで変更できます）', ' (แก้ได้จนถึงวันปิดรับ)') + '</p>';
+      }
+    }
+    html += '<p class="note">' + tx('※ 選べる日数と締切は案です。園の正式なルールではありません。', '※ จำนวนวันและวันปิดรับเป็นร่าง ยังไม่ใช่กติกาทางการของโรงเรียน') + '</p>';
+    app.innerHTML = html;
+  }
+  function grid(days, readOnly) {
+    const d = state.data, p = d.month.split('-').map(Number), first = new Date(Date.UTC(p[0], p[1] - 1, 1)).getUTCDay(), n = new Date(Date.UTC(p[0], p[1], 0)).getUTCDate();
+    const school = new Set(d.schoolDays), hol = {}; (d.holidays || []).forEach(h => { hol[h.date] = h.note; });
+    let g = '<div class="grid">' + WD_JA.map((w, i) => '<div class="dow' + (i === 0 || i === 6 ? ' we' : '') + '">' + tx(w, WD_TH[i]) + '</div>').join('');
+    for (let i = 0; i < first; i++) g += '<div class="day out"></div>';
+    for (let day = 1; day <= n; day++) {
+      const date = d.month + '-' + String(day).padStart(2, '0'), wd = (first + day - 1) % 7;
+      if (wd === 0 || wd === 6) g += '<button type="button" class="day off" disabled>' + day + '</button>';
+      else if (!school.has(date)) g += '<button type="button" class="day hol" disabled>' + day + '<small>' + esc(hol[date] || '休') + '</small></button>';
+      else { const on = days.includes(date); g += '<button type="button" class="day' + (on ? ' on' : '') + '" data-day="' + date + '" aria-pressed="' + on + '"' + (readOnly ? ' disabled' : '') + '>' + day + '</button>'; }
+    }
+    return g + '</div>';
+  }
+  function say(ja, th) { const m = $('msg'); if (m) m.innerHTML = tx(ja, th); }
+
+  function onTap(target) {
+    const kidBtn = target.closest && target.closest('[data-kid]');
+    if (kidBtn) { state.kid = kidBtn.dataset.kid; render(); return; }
+    const dayBtn = target.closest && target.closest('[data-day]');
+    if (dayBtn && !dayBtn.disabled) {
+      const kid = kidOf(), pick = state.pick[kid.id], r = toggleDay(pick.days, dayBtn.dataset.day, kid.plan.days);
+      if (r.error) { say('この週はもう' + kid.plan.days + '日選んでいます。ほかの日を外してから選んでください。', 'สัปดาห์นี้เลือกครบ ' + kid.plan.days + ' วันแล้ว เอาวันอื่นออกก่อน'); return; }
+      pick.days = r.days; pick.noBus = pick.noBus.filter(x => r.days.includes(x)); render(); return;
+    }
+    if (target.id === 'toConfirm') openConfirm();
+  }
+  function onBusChange(input) {
+    const pick = state.pick[state.kid], date = input.dataset.bus;
+    pick.noBus = input.checked ? pick.noBus.filter(x => x !== date) : pick.noBus.concat(date).sort();
+  }
+  function openConfirm() {
+    const kid = kidOf(), pick = state.pick[kid.id];
+    $('cfPanel').innerHTML = '<h3 id="cfTitle">' + tx('この内容で送信しますか？', 'ส่งตามนี้ใช่ไหม') + '</h3><p><b>' + esc(kid.name) + '</b> · ' + monthLabel(state.data.month) + ' · ' + pick.days.length + tx('日', ' วัน') + '</p><ul class="list">' +
+      pick.days.map(x => '<li><span>' + dateLabel(x) + '</span>' + (kid.bus ? '<span>' + (pick.noBus.includes(x) ? tx('バスなし', 'ไม่ใช้รถ') : tx('バス', 'ใช้รถ')) + '</span>' : '') + '</li>').join('') +
+      '</ul><div class="msg" id="cfMsg" role="status" aria-live="polite"></div><button type="button" class="primary" id="send">' + tx('送信する', 'ส่ง') + '</button><button type="button" class="ghost" id="back">' + tx('戻って直す', 'กลับไปแก้') + '</button>';
+    $('confirm').hidden = false; $('send').focus && $('send').focus();
+  }
+  const ERR = { not_paid: ['お支払いが確認できていません。', 'ยังไม่พบการชำระเงิน'], too_many_days: ['週の日数が多すぎます。', 'จำนวนวันต่อสัปดาห์เกินแผน'],
+    calendar_closed: ['締切を過ぎています。園にご連絡ください。', 'เลยวันปิดรับแล้ว กรุณาติดต่อโรงเรียน'], invalid_days: ['選べない日が含まれています。', 'มีวันที่เลือกไม่ได้'],
+    not_linked: ['このお子さまはこのLINEと連携されていません。', 'เด็กคนนี้ไม่ได้เชื่อมกับ LINE นี้'] };
+  async function send() {
+    if (state.sending) return;
+    const kid = kidOf(), pick = state.pick[kid.id];
+    state.sending = true; $('send').disabled = true;
+    try {
+      await liffReady;
+      const r = await call({ action: 'save_calendar', idToken: liff.getIDToken(), month: state.data.month, studentId: kid.id, days: pick.days, noBus: pick.noBus });
+      if (!r.ok) throw new Error(r.error);
+      kid.days = r.days.slice(); kid.noBus = r.noBus.slice(); kid.savedAt = r.savedAt;
+      $('cfPanel').innerHTML = '<div class="done"><div class="mark">✓</div><b>' + tx('送信しました', 'ส่งแล้ว') + '</b><p class="note">' + esc(kid.name) + ' · ' + monthLabel(state.data.month) + ' · ' + r.days.length + tx('日', ' วัน') +
+        '</p><button type="button" class="ghost" id="back">' + tx('閉じる', 'ปิด') + '</button></div>';
+    } catch (e) {
+      const m = ERR[String(e && e.message)] || ['送信できませんでした。もう一度お試しください。', 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง'];
+      $('cfMsg').innerHTML = tx(m[0], m[1]); $('send').disabled = false;
+    } finally { state.sending = false; }
+  }
+  function closeConfirm() { $('confirm').hidden = true; render(); }
+
+  async function call(payload) {
+    const res = await fetch(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    return res.json();
+  }
+  function start(data) {
+    state.data = data;
+    data.children.forEach(c => { state.pick[c.id] = { days: c.days.slice(), noBus: c.noBus.slice() }; });
+    if (data.children.length) state.kid = (data.children.find(c => c.paid && c.plan && c.plan.days) || data.children[0]).id;
+    render();
+  }
+  function loadLiff() {
+    return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js'; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+  }
+  async function main() {
+    let saved = 'ja'; try { saved = localStorage.getItem(LANG_KEY) || 'ja'; } catch (_) { /* default */ }
+    setLang(saved);
+    $('lJa').onclick = () => setLang('ja'); $('lTh').onclick = () => setLang('th');
+    $('app').addEventListener('click', e => onTap(e.target));
+    $('app').addEventListener('change', e => { if (e.target.dataset && e.target.dataset.bus) onBusChange(e.target); });
+    $('confirm').addEventListener('click', e => { if (e.target.id === 'send') send(); else if (e.target.id === 'back' || e.target === $('confirm')) closeConfirm(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('confirm').hidden) closeConfirm(); });
+    try {
+      liffReady = loadLiff().then(() => liff.init({ liffId: LIFF_ID }));
+      await liffReady;
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+      const m = new URLSearchParams(location.search).get('m');
+      const data = await call({ action: 'init_calendar', idToken: liff.getIDToken(), month: /^\d{4}-\d{2}$/.test(m || '') ? m : '' });
+      if (!data.ok) throw new Error(data.error);
+      start(data);
+    } catch (e) {
+      console.error(e);
+      $('loading').innerHTML = tx('読み込みに失敗しました。LINEアプリから開き直してください。', 'โหลดไม่สำเร็จ โปรดเปิดใหม่จากแอป LINE');
+    }
+  }
+  main();
+</script>
+</body>
+</html>
