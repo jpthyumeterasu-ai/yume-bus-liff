@@ -87,6 +87,16 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
 #result .reg-list{list-style:none;margin:12px auto 0;padding:0;max-width:320px;text-align:left}#result .reg-list li{padding:8px 0;border-bottom:var(--hair);font-weight:700}#result .reg-list li span{display:block;font-size:12px;font-weight:400;color:var(--muted)}
 .name-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.name-pair label{font-size:13px;font-weight:700;min-width:0}.name-pair input{display:block;margin-top:4px}
 :focus-visible{outline-color:var(--blue)}
+#sentHint{display:flex;gap:10px;align-items:center;padding:13px 16px;margin:0 0 16px;background:#e9f7f0;border:1px solid #b6ddce;border-radius:18px;color:#155d4d;text-decoration:none;line-height:1.5}
+#sentHint::before{content:"✓";background:#207865;color:white;border-radius:50%;width:28px;height:28px;flex:none;text-align:center;line-height:28px}
+#sentHint::after{content:"›";margin-left:auto;font-size:24px}
+#sentHint small{display:block;text-decoration:underline}
+#recentCard{scroll-margin-top:100px}
+#sending{text-align:center;padding:32px 12px;color:var(--blue);font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+  #sentHint,#result.ok{animation:appear .25s ease-out}
+  @keyframes appear{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+}
 </style>
 </head>
 <body>
@@ -108,6 +118,10 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   <!-- Form -->
   <form id="form" class="hidden" novalidate>
     <p id="welcome" class="welcome"></p>
+    <a id="sentHint" class="hidden" href="#recentCard"><span>
+      <strong><x-ja>送信済みの申請があります</x-ja><x-th>มีคำขอที่ส่งไว้แล้ว</x-th></strong>
+      <small><x-ja>日付と状況を確認する</x-ja><x-th>ดูวันที่และสถานะคำขอ</x-th></small>
+    </span></a>
 
     <aside id="specialCard" class="card hidden" aria-live="polite">
       <strong><x-ja>特別便のお知らせ</x-ja><x-th>ประกาศรถเที่ยวพิเศษ</x-th></strong>
@@ -226,6 +240,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   </div>
 
   <!-- Result -->
+  <div id="sending" class="hidden" role="status"><x-ja>送信中です。しばらくお待ちください。</x-ja><x-th>กำลังส่งคำขอ กรุณารอสักครู่</x-th></div>
   <div id="result" class="hidden" role="status" aria-live="polite"></div>
   <p class="footer"><span class="footer-brand">YUME BUS · ゆめてらす</span><x-ja>締切後・お急ぎの場合は園へお電話ください。</x-ja><x-th>กรณีเลยเวลาปิดรับหรือเร่งด่วน โปรดโทรหาโรงเรียน</x-th></p>
 </main>
@@ -234,7 +249,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   // ==== Fill these two values (see README.md) ====
   // Stamped with a build id when the page is published to GitHub Pages ('dev' = local copy, no check). LINE's browser may keep an old
   // copy of this page; on open, the page asks the server for the newest copy and reloads itself once if the build id differs.
-  const BUILD = 'dev';
+  const BUILD = '6c3b2d8';
   (async function selfUpdate() {
     try {
       if (BUILD === 'dev' || typeof fetch !== 'function') return;
@@ -310,6 +325,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
     show('parentBlock', !state.linked.length);
     show('linkedCard', !register && state.linked.length > 0);
     show('recentCard', !register && !!state.hasRecent);
+    show('sentHint', !register && !!state.hasRecent);
     show('backRequest', register && state.linked.length > 0);
     if (register) setT($('submit'), '登録を申請', 'ส่งขอลงทะเบียน'); else setT($('submit'), '送信', 'ส่ง');
     if (register) setT($('welcome'), 'お子さまの情報を入力してください。登録だけで、バスの変更は送信されません。', 'กรอกข้อมูลลูก เป็นการลงทะเบียนเท่านั้น ไม่มีการแจ้งเปลี่ยนรถ');
@@ -613,6 +629,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
     lastResult = () => { box.innerHTML = typeof html === 'function' ? html() : html; };
     lastResult();
     show('result', true);
+    scrollTop();
   }
   const telLink = (phone) => (phone ? '<br><a class="tel" href="tel:' + escapeHtml(phone.replace(/[^0-9+]/g, '')) + '">' + escapeHtml(phone) + '</a>' : '');
   const SEND_FAILED = () => T('送信できませんでした。もう一度お試しいただくか、お電話ください。', 'ส่งไม่สำเร็จ โปรดลองใหม่หรือโทรหาโรงเรียน');
@@ -681,10 +698,14 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   }
   function closeSummary() { show('sumPage', false); show('form', true); scrollTop(); }
 
+  let sendingRequest = false;
   async function sendPending() {
+    if (sendingRequest) return;
+    sendingRequest = true;
     const { items, picked, type, note } = pending;
     const date = items[0].date, typedChildren = [];
-    show('sumPage', false); show('form', true);
+    show('sumPage', false); show('form', false);
+    show('sending', true); scrollTop();
     $('submit').disabled = true;
     const done = [];
     try {
@@ -706,7 +727,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
           'รับเรื่องแล้วบางวัน: ' + escapeHtml(doneDays.map(thDate).join(', ')) + '<br>วันที่เหลือส่งไม่สำเร็จ โปรดโทรหาโรงเรียน') + telLink(state.schoolPhone), 'warn');
         return;
       }
-      if (items.length > 1) {
+      if (items.length > 1 && done.length) {
         r = Object.assign({}, done[done.length - 1], { date: undefined, rejected: [...new Set(done.flatMap(x => x.rejected || []))],
           notification: done.every(x => x.notification === 'accepted') ? 'accepted' : 'failed',
           status: done.every(x => x.status === 'withdrawn') ? 'withdrawn' : done.every(x => x.status === 'applied') ? 'applied' : done.find(x => x.status === 'pending_review') ? 'pending_review' : done[0].status });
@@ -714,11 +735,16 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       if (!showOutcome(r, names, date, type, items[0].endDate, items.length > 1 ? items.map(it => it.date).join(', ') : '')) return;
     } catch (e) {
       if (e.message === 'not_linked') clearCache();
+      show('form', true);
       $('e-submit').textContent = e.message === 'not_linked'
         ? T('お子さまの連携が変更されました。画面を開き直してください。', 'การผูกบัญชีกับเด็กเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่')
         : e.message === 'invalid_enrollment' ? ENROLL_CHANGED() : SEND_FAILED();
       show('e-submit', true);
       $('submit').disabled = false;
+      $('e-submit').scrollIntoView?.({ block: 'center' });
+    } finally {
+      show('sending', false);
+      sendingRequest = false;
     }
   }
 
@@ -747,7 +773,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
         return true;
       }
       if (r.status === 'applied') { // a linked parent's cancel takes effect at once: nothing waits for staff
-        showResult(() => '<strong>' + T('変更しました', 'เปลี่ยนแปลงแล้ว') + '</strong><br>' + T('バスの変更を受け付けました。スタッフの確認は不要です。', 'บันทึกการเปลี่ยนแปลงเรียบร้อย ไม่ต้องรอเจ้าหน้าที่') + late() + cutoffLine(), 'ok');
+        showResult(() => '<strong>' + T('送信しました', 'ส่งคำขอแล้ว') + '</strong><br>' + T('バスの変更を受け付けました。スタッフの確認は不要です。', 'บันทึกการเปลี่ยนแปลงเรียบร้อย ไม่ต้องรอเจ้าหน้าที่') + '<br>' + what() + late() + cutoffLine(), 'ok');
         return true;
       }
       showResult(() => '<strong>' + T('受付しました・確認待ち', 'รับเรื่องแล้ว รอตรวจสอบ') + '</strong><br>' + T('スタッフの確認後に変更されます。', 'ยังไม่เปลี่ยนรายชื่อรถจนกว่าเจ้าหน้าที่จะตรวจสอบ') + '<br>' + what() + late()
@@ -768,6 +794,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
     const rows = (Array.isArray(items) ? items : []).filter(x => UNDO_OF[x.type]);
     state.hasRecent = rows.length > 0;
     show('recentCard', rows.length > 0 && mode !== 'register');
+    show('sentHint', rows.length > 0 && mode !== 'register');
     rows.forEach(x => {
       const row = document.createElement('div'); row.className = 'child-entry';
       const text = document.createElement('div');
