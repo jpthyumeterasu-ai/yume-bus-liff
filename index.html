@@ -34,7 +34,7 @@ button{min-height:48px;padding:11px 18px;border:var(--hair);border-radius:999px;
 #loading{padding:28px 22px;border:var(--hair);border-radius:28px;background:var(--card);color:var(--blue);text-align:center;font-size:15px;line-height:1.8}#loading::before{content:"";display:block;width:26px;height:26px;margin:0 auto 12px;border:3px solid #CFD9EE;border-top-color:var(--blue);border-radius:50%;animation:loading-turn .9s linear infinite}@keyframes loading-turn{to{transform:rotate(360deg)}}
 #result{padding:26px 20px;border-radius:28px;font-size:14px;line-height:1.9;text-align:center}#result::before{content:"!";display:grid;place-items:center;width:84px;height:84px;margin:0 auto 14px;border:var(--hair);border-radius:50%;background:#FFE9A8;color:var(--ink);font-size:38px;font-weight:900}#result.ok::before{content:"\2713";background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 8px var(--blue-bg)}#result strong{display:block;font-size:22px;line-height:1.5;font-weight:900}#result a.tel{margin-top:15px}
 a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var(--hair);border-radius:999px;background:#fff;color:var(--ink);text-align:center;font-weight:900;text-decoration:none}
-#recentCard{background:var(--card)}#recentList{display:grid;gap:10px}#recentList .child-entry{padding:14px;background:var(--cream)}#recentList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentList .secondary{font-size:14px;min-height:44px}.footer{margin:26px 10px 0;text-align:center;font-size:11px;color:var(--muted);line-height:1.8}.footer-brand{display:block;margin-bottom:5px;font:700 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.2em;color:var(--blue)}.hidden{display:none!important}
+#statusCard{background:var(--card)}#statusCard>.q::before{content:"STATUS"}#statusList{display:grid;gap:10px}#statusList .child-entry{padding:14px;background:var(--cream)}#statusList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentCard{background:var(--card)}#recentList{display:grid;gap:10px}#recentList .child-entry{padding:14px;background:var(--cream)}#recentList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentList .secondary{font-size:14px;min-height:44px}.footer{margin:26px 10px 0;text-align:center;font-size:11px;color:var(--muted);line-height:1.8}.footer-brand{display:block;margin-bottom:5px;font:700 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.2em;color:var(--blue)}.hidden{display:none!important}
 @media(min-width:600px){header{padding:18px 22px}main{padding:22px 20px 32px}}@media(max-width:374px){header{padding:12px 14px;gap:10px}header h1{font-size:19px}main{padding-left:12px;padding-right:12px}.card{padding:16px 14px 20px}label.opt{font-size:14px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 /* One language at a time (横手 2026-12-15): <x-ja>/<x-th> hold the two versions of a text; the flags in the header pick one. */
 html:not([data-lang=th]) x-th,html[data-lang=th] x-ja{display:none}
@@ -139,6 +139,12 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       <p class="note"><x-ja>間違えて送った場合は、ここから取り消せます。</x-ja><x-th>ส่งผิดหรือเปลี่ยนใจ กดยกเลิกคำขอได้จากรายการนี้</x-th></p>
       <div id="recentList"></div>
       <div id="e-recent" class="err hidden"><x-ja>取り消しを送信できませんでした。お電話ください。</x-ja><x-th>ส่งการยกเลิกไม่สำเร็จ โปรดโทรหาโรงเรียน</x-th></div>
+    </div>
+
+    <div id="statusCard" class="card hidden">
+      <div class="q"><x-ja>今の申請状況</x-ja><x-th>สถานะคำขอล่าสุด</x-th></div>
+      <p class="note"><x-ja>今日以降の日付について、最新の申請の状況を表示しています。</x-ja><x-th>แสดงคำขอล่าสุดของแต่ละวัน ตั้งแต่วันนี้เป็นต้นไป</x-th></p>
+      <div id="statusList"></div>
     </div>
 
     <div class="card date-card">
@@ -249,7 +255,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   // ==== Fill these two values (see README.md) ====
   // Stamped with a build id when the page is published to GitHub Pages ('dev' = local copy, no check). LINE's browser may keep an old
   // copy of this page; on open, the page asks the server for the newest copy and reloads itself once if the build id differs.
-  const BUILD = '6c3b2d8';
+  const BUILD = 'dev';
   (async function selfUpdate() {
     try {
       if (BUILD === 'dev' || typeof fetch !== 'function') return;
@@ -326,6 +332,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
     show('linkedCard', !register && state.linked.length > 0);
     show('recentCard', !register && !!state.hasRecent);
     show('sentHint', !register && !!state.hasRecent);
+    show('statusCard', !register && !!state.hasStatus);
     show('backRequest', register && state.linked.length > 0);
     if (register) setT($('submit'), '登録を申請', 'ส่งขอลงทะเบียน'); else setT($('submit'), '送信', 'ส่ง');
     if (register) setT($('welcome'), 'お子さまの情報を入力してください。登録だけで、バスの変更は送信されません。', 'กรอกข้อมูลลูก เป็นการลงทะเบียนเท่านั้น ไม่มีการแจ้งเปลี่ยนรถ');
@@ -553,6 +560,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       refreshTypeOptions();
     }
     renderRecent(data.recent);
+    renderStatus(data.status);
     $('date').min = data.testModeDate && data.testModeDate < data.today ? data.testModeDate : data.today;
     $('date').value = data.today;
     ['mStart', 'mEnd', 'mAdd'].forEach((id) => { $(id).min = $('date').min; });
@@ -585,7 +593,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
     } catch (_) { return null; }
   }
   function writeCache(data) {
-    try { const copy = Object.assign({}, data); delete copy.recent; delete copy.specialRoutes; localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: copy })); } catch (_) { /* private mode: just no cache */ }
+    try { const copy = Object.assign({}, data); delete copy.recent; delete copy.status; delete copy.specialRoutes; localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: copy })); } catch (_) { /* private mode: just no cache */ }
   }
   function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch (_) { /* nothing to clear */ } }
   function todayBangkok() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); }
@@ -608,6 +616,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       state.schoolPhone = data.schoolPhone;
       if (key(data) !== key(cached)) { state.linked = data.linkedChildren || []; state.enrollmentOptions = data.enrollmentOptions || []; }
       renderRecent(data.recent);
+      renderStatus(data.status);
       return;
     }
     renderForm(data);
@@ -814,6 +823,24 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
     });
   }
 
+  // "今の申請状況": the latest request per child/day/trip with its outcome. Read-only; the ones still waiting are in the list above.
+  const OUTCOME = { approved: ['変更済み', 'เปลี่ยนแล้ว'], rejected: ['受け付けできませんでした（園へお電話ください）', 'ไม่รับคำขอ (โปรดโทรหาโรงเรียน)'] };
+  function renderStatus(items) {
+    state.status = items;
+    const list = $('statusList');
+    list.replaceChildren();
+    const rows = Array.isArray(items) ? items.filter(x => TYPE_LABEL[x.type] && OUTCOME[x.state]) : [];
+    state.hasStatus = rows.length > 0;
+    show('statusCard', rows.length > 0 && mode !== 'register');
+    rows.forEach(x => {
+      const row = document.createElement('div'); row.className = 'child-entry';
+      const text = document.createElement('div');
+      const o = OUTCOME[x.state];
+      text.textContent = x.name + ' · ' + x.date + (x.endDate ? ' 〜 ' + x.endDate : '') + ' · ' + typeText(x.type) + ' · ' + T(o[0], o[1]);
+      row.append(text); list.appendChild(row);
+    });
+  }
+
   // The 12:00 notice switch. It saves at once on change (no submit needed) and never touches the bus request.
   function renderNotice(data) {
     const linked = Array.isArray(data.linkedChildren) && data.linkedChildren.length > 0;
@@ -874,6 +901,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
     refreshSpan();
     renderDates();
     if (state.recent) renderRecent(state.recent);
+    if (state.status) renderStatus(state.status);
     if (pending && !$('sumPage').classList.contains('hidden')) openSummary();
     if (lastResult && !$('result').classList.contains('hidden')) lastResult();
     ['e-submit', 'e-multi'].forEach(id => show(id, false)); // one-off messages: shown again in the new language if it happens again
