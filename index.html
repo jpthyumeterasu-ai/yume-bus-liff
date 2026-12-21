@@ -34,7 +34,7 @@ button{min-height:48px;padding:11px 18px;border:var(--hair);border-radius:999px;
 #loading{padding:28px 22px;border:var(--hair);border-radius:28px;background:var(--card);color:var(--blue);text-align:center;font-size:15px;line-height:1.8}#loading::before{content:"";display:block;width:26px;height:26px;margin:0 auto 12px;border:3px solid #CFD9EE;border-top-color:var(--blue);border-radius:50%;animation:loading-turn .9s linear infinite}@keyframes loading-turn{to{transform:rotate(360deg)}}
 #result{padding:26px 20px;border-radius:28px;font-size:14px;line-height:1.9;text-align:center}#result::before{content:"!";display:grid;place-items:center;width:84px;height:84px;margin:0 auto 14px;border:var(--hair);border-radius:50%;background:#FFE9A8;color:var(--ink);font-size:38px;font-weight:900}#result.ok::before{content:"\2713";background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 8px var(--blue-bg)}#result strong{display:block;font-size:22px;line-height:1.5;font-weight:900}#result a.tel{margin-top:15px}
 a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var(--hair);border-radius:999px;background:#fff;color:var(--ink);text-align:center;font-weight:900;text-decoration:none}
-#statusCard{background:var(--card)}#statusCard>.q::before{content:"STATUS"}#statusList{display:grid;gap:10px}#statusList .child-entry{padding:14px;background:var(--cream)}#statusList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentCard{background:var(--card)}#recentList{display:grid;gap:10px}#recentList .child-entry{padding:14px;background:var(--cream)}#recentList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentList .secondary{font-size:14px;min-height:44px}.footer{margin:26px 10px 0;text-align:center;font-size:11px;color:var(--muted);line-height:1.8}.footer-brand{display:block;margin-bottom:5px;font:700 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.2em;color:var(--blue)}.hidden{display:none!important}
+#busCard{background:var(--card)}#busCard>.q::before{content:"BUS"}#busList{display:grid;gap:10px}#busList .child-entry>div{font-size:14px;line-height:1.7;overflow-wrap:anywhere;margin-top:6px}#statusCard{background:var(--card)}#statusCard>.q::before{content:"STATUS"}#statusList{display:grid;gap:10px}#statusList .child-entry{padding:14px;background:var(--cream)}#statusList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentCard{background:var(--card)}#recentList{display:grid;gap:10px}#recentList .child-entry{padding:14px;background:var(--cream)}#recentList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentList .secondary{font-size:14px;min-height:44px}.footer{margin:26px 10px 0;text-align:center;font-size:11px;color:var(--muted);line-height:1.8}.footer-brand{display:block;margin-bottom:5px;font:700 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.2em;color:var(--blue)}.hidden{display:none!important}
 @media(min-width:600px){header{padding:18px 22px}main{padding:22px 20px 32px}}@media(max-width:374px){header{padding:12px 14px;gap:10px}header h1{font-size:19px}main{padding-left:12px;padding-right:12px}.card{padding:16px 14px 20px}label.opt{font-size:14px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 /* One language at a time (横手 2026-12-15): <x-ja>/<x-th> hold the two versions of a text; the flags in the header pick one. */
 html:not([data-lang=th]) x-th,html[data-lang=th] x-ja{display:none}
@@ -145,6 +145,14 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       <div class="q"><x-ja>今の申請状況</x-ja><x-th>สถานะคำขอล่าสุด</x-th></div>
       <p class="note"><x-ja>今日以降の日付について、最新の申請の状況を表示しています。</x-ja><x-th>แสดงคำขอล่าสุดของแต่ละวัน ตั้งแต่วันนี้เป็นต้นไป</x-th></p>
       <div id="statusList"></div>
+    </div>
+
+    <div id="busCard" class="card hidden">
+      <div class="q"><x-ja>お子さまのバス予定</x-ja><x-th>ตารางรถของลูก</x-th></div>
+      <p class="note"><x-ja>今日から2週間の、お子さまの乗降場所と時間です。変更の連絡があった場合は、最新の連絡を優先してください。</x-ja><x-th>จุดขึ้นลงและเวลาของลูก 2 สัปดาห์ข้างหน้า หากมีการแจ้งเปลี่ยน ให้ยึดตามประกาศล่าสุดจากโรงเรียน</x-th></p>
+      <button type="button" id="busShow" class="secondary"><x-ja>予定を表示する</x-ja><x-th>ดูตารางรถ</x-th></button>
+      <div id="busList"></div>
+      <div id="e-bus" class="err hidden"><x-ja>予定を読み込めませんでした。しばらくしてからもう一度お試しください。</x-ja><x-th>โหลดตารางไม่สำเร็จ ลองใหม่อีกครั้งภายหลัง</x-th></div>
     </div>
 
     <div class="card date-card">
@@ -333,6 +341,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
     show('recentCard', !register && !!state.hasRecent);
     show('sentHint', !register && !!state.hasRecent);
     show('statusCard', !register && !!state.hasStatus);
+    show('busCard', !register && state.linked.length > 0);
     show('backRequest', register && state.linked.length > 0);
     if (register) setT($('submit'), '登録を申請', 'ส่งขอลงทะเบียน'); else setT($('submit'), '送信', 'ส่ง');
     if (register) setT($('welcome'), 'お子さまの情報を入力してください。登録だけで、バスの変更は送信されません。', 'กรอกข้อมูลลูก เป็นการลงทะเบียนเท่านั้น ไม่มีการแจ้งเปลี่ยนรถ');
@@ -840,6 +849,44 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       row.append(text); list.appendChild(row);
     });
   }
+
+  // The child's own bus plan for the next two weeks. Loaded only when the button is pressed (it reads the whole bus sheet on the server).
+  const BUS_TRIP = { am: ['朝', 'เช้า'], pm14: ['14:00便', 'รอบ 14:00'], pm16: ['16:00便', 'รอบ 16:00'] };
+  const BUS_STATUS = { riding: ['乗車', 'นั่งรถ'], cancelled: ['お休み（申請済み）', 'หยุด (ส่งคำขอแล้ว)'], absent: ['お休み', 'หยุด'], mama: ['ママお迎え', 'ผู้ปกครองรับเอง'],
+    away: ['一時帰国', 'กลับประเทศชั่วคราว'], moving: ['引っ越し', 'ย้ายบ้าน'], moved_to_16: ['16:00便に変更', 'ย้ายไปรอบ 16:00'], moved_to_14: ['14:00便に変更', 'ย้ายไปรอบ 14:00'] };
+  function renderBus(data) {
+    const list = $('busList');
+    list.replaceChildren();
+    (data.children || []).forEach(c => {
+      const box = document.createElement('div'); box.className = 'child-entry';
+      const title = document.createElement('strong'); title.textContent = c.name; box.appendChild(title);
+      if (!c.days.length) { const none = document.createElement('div'); none.textContent = T('予定はありません', 'ไม่มีรายการ'); box.appendChild(none); }
+      c.days.forEach(d => {
+        const day = document.createElement('div');
+        const head = document.createElement('b'); head.textContent = uiDate(d.date); day.appendChild(head);
+        d.items.forEach(i => {
+          const line = document.createElement('div');
+          const st = BUS_STATUS[i.status] || ['乗車なし', 'ไม่ได้นั่ง'];
+          const tr = BUS_TRIP[i.trip] || [i.trip, i.trip];
+          line.textContent = T(tr[0], tr[1]) + ' · ' + T(st[0], st[1]) + (i.status === 'riding' ? ' · ' + [i.stop, i.time, i.bus ? (i.busEmoji || '') + i.bus : ''].filter(Boolean).join(' ') : '');
+          day.appendChild(line);
+        });
+        box.appendChild(day);
+      });
+      list.appendChild(box);
+    });
+    if (data.unverified) { const w = document.createElement('p'); w.className = 'note'; w.textContent = T('※この期間の時間表はまだ確認中です。', '※ ตารางช่วงนี้ยังอยู่ระหว่างตรวจสอบ'); list.appendChild(w); }
+  }
+  async function loadBus() {
+    const button = $('busShow'); button.disabled = true; show('e-bus', false);
+    try {
+      const r = await call({ action: 'my_bus', idToken: liff.getIDToken() });
+      if (!r || !r.ok) throw new Error('bus');
+      renderBus(r);
+    } catch (_) { show('e-bus', true); }
+    button.disabled = false;
+  }
+  $('busShow').addEventListener('click', loadBus);
 
   // The 12:00 notice switch. It saves at once on change (no submit needed) and never touches the bus request.
   function renderNotice(data) {
