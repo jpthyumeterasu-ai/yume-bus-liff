@@ -954,7 +954,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
     const button = $('busShow'); button.disabled = true; show('e-bus', false);
     $('busList').querySelectorAll('.bus-go').forEach(b => { b.disabled = true; });
     try {
-      const r = await call({ action: 'my_bus', idToken: liff.getIDToken(), month: typeof month === 'string' ? month : (state.today || '').slice(0, 7) });
+      const r = await call({ action: 'my_bus', idToken: liff.getIDToken(), month: typeof month === 'string' ? month : (state.today || new Date(Date.now() + 7 * 3600000).toISOString()).slice(0, 7) });
       if (!r || !r.ok) throw new Error('bus');
       renderBus(r);
       show('busShow', false); show('busHide', true);
