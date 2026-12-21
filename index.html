@@ -145,12 +145,15 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       <div class="q"><x-ja>今の申請状況</x-ja><x-th>สถานะคำขอล่าสุด</x-th></div>
       <p class="note"><x-ja>今日以降の日付について、最新の申請の状況を表示しています。</x-ja><x-th>แสดงคำขอล่าสุดของแต่ละวัน ตั้งแต่วันนี้เป็นต้นไป</x-th></p>
       <div id="statusList"></div>
+      <button type="button" id="statusMore" class="secondary hidden"></button>
+      <div id="statusRest" class="hidden"></div>
     </div>
 
     <div id="busCard" class="card hidden">
       <div class="q"><x-ja>お子さまのバス予定</x-ja><x-th>ตารางรถของลูก</x-th></div>
       <p class="note"><x-ja>今日から2週間の、お子さまの乗降場所と時間です。変更の連絡があった場合は、最新の連絡を優先してください。</x-ja><x-th>จุดขึ้นลงและเวลาของลูก 2 สัปดาห์ข้างหน้า หากมีการแจ้งเปลี่ยน ให้ยึดตามประกาศล่าสุดจากโรงเรียน</x-th></p>
       <button type="button" id="busShow" class="secondary"><x-ja>予定を表示する</x-ja><x-th>ดูตารางรถ</x-th></button>
+      <button type="button" id="busHide" class="secondary hidden"><x-ja>閉じる ▲</x-ja><x-th>ปิดตารางรถ ▲</x-th></button>
       <div id="busList"></div>
       <div id="e-bus" class="err hidden"><x-ja>予定を読み込めませんでした。しばらくしてからもう一度お試しください。</x-ja><x-th>โหลดตารางไม่สำเร็จ ลองใหม่อีกครั้งภายหลัง</x-th></div>
     </div>
@@ -836,18 +839,25 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   const OUTCOME = { approved: ['変更済み', 'เปลี่ยนแล้ว'], rejected: ['受け付けできませんでした（園へお電話ください）', 'ไม่รับคำขอ (โปรดโทรหาโรงเรียน)'] };
   function renderStatus(items) {
     state.status = items;
-    const list = $('statusList');
-    list.replaceChildren();
+    const list = $('statusList'), rest = $('statusRest'), more = $('statusMore');
+    list.replaceChildren(); rest.replaceChildren();
     const rows = Array.isArray(items) ? items.filter(x => TYPE_LABEL[x.type] && OUTCOME[x.state]) : [];
     state.hasStatus = rows.length > 0;
     show('statusCard', rows.length > 0 && mode !== 'register');
-    rows.forEach(x => {
+    // The newest request is always shown; the others sit behind a button that opens and closes them.
+    rows.forEach((x, i) => {
       const row = document.createElement('div'); row.className = 'child-entry';
       const text = document.createElement('div');
       const o = OUTCOME[x.state];
       text.textContent = x.name + ' · ' + x.date + (x.endDate ? ' 〜 ' + x.endDate : '') + ' · ' + typeText(x.type) + ' · ' + T(o[0], o[1]);
-      row.append(text); list.appendChild(row);
+      row.append(text); (i === 0 ? list : rest).appendChild(row);
     });
+    const n = rows.length - 1;
+    const open = !!state.statusOpen && n > 0;
+    show('statusRest', open);
+    show('statusMore', n > 0);
+    more.textContent = open ? T('閉じる ▲', 'ซ่อน ▲') : T('ほかの申請を見る（' + n + '件） ▼', 'ดูคำขออื่น ๆ (' + n + ' รายการ) ▼');
+    more.onclick = () => { state.statusOpen = !state.statusOpen; renderStatus(items); };
   }
 
   // The child's own bus plan for the next two weeks. Loaded only when the button is pressed (it reads the whole bus sheet on the server).
@@ -883,10 +893,13 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       const r = await call({ action: 'my_bus', idToken: liff.getIDToken() });
       if (!r || !r.ok) throw new Error('bus');
       renderBus(r);
+      show('busShow', false); show('busHide', true);
     } catch (_) { show('e-bus', true); }
     button.disabled = false;
   }
   $('busShow').addEventListener('click', loadBus);
+  // Closing only hides the list; opening again loads the newest plan.
+  $('busHide').addEventListener('click', () => { $('busList').replaceChildren(); show('busHide', false); show('busShow', true); show('e-bus', false); });
 
   // The 12:00 notice switch. It saves at once on change (no submit needed) and never touches the bus request.
   function renderNotice(data) {
