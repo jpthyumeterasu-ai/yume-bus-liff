@@ -34,7 +34,7 @@ button{min-height:48px;padding:11px 18px;border:var(--hair);border-radius:999px;
 #loading{padding:28px 22px;border:var(--hair);border-radius:28px;background:var(--card);color:var(--blue);text-align:center;font-size:15px;line-height:1.8}#loading::before{content:"";display:block;width:26px;height:26px;margin:0 auto 12px;border:3px solid #CFD9EE;border-top-color:var(--blue);border-radius:50%;animation:loading-turn .9s linear infinite}@keyframes loading-turn{to{transform:rotate(360deg)}}
 #result{padding:26px 20px;border-radius:28px;font-size:14px;line-height:1.9;text-align:center}#result::before{content:"!";display:grid;place-items:center;width:84px;height:84px;margin:0 auto 14px;border:var(--hair);border-radius:50%;background:#FFE9A8;color:var(--ink);font-size:38px;font-weight:900}#result.ok::before{content:"\2713";background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 8px var(--blue-bg)}#result strong{display:block;font-size:22px;line-height:1.5;font-weight:900}#result a.tel{margin-top:15px}
 a.tel{display:block;min-height:48px;padding:11px 14px;margin-top:15px;border:var(--hair);border-radius:999px;background:#fff;color:var(--ink);text-align:center;font-weight:900;text-decoration:none}
-#busCard{background:var(--card)}#busCard>.q::before{content:"BUS"}#busList{display:grid;gap:10px}#busList .child-entry>div{font-size:14px;line-height:1.7;overflow-wrap:anywhere;margin-top:6px}.bus-cal{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px}.bus-wd{text-align:center;font-size:12px;font-weight:700;color:var(--muted)}.bus-day{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:64px;padding:5px 2px;border:var(--hair);border-radius:12px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}.bus-day.none{border-style:dashed;border-color:#c9ccd4;background:transparent;color:#a0a6b2;cursor:default}.bus-day.on{background:var(--blue);color:#fff}.bus-day.on .bus-mark.off{color:#ffd0d0}.bus-num{font:700 13px/1.2 "Space Grotesk",system-ui,sans-serif}.bus-mark{font-size:11px;line-height:1.35;white-space:nowrap}.bus-mark.off{color:var(--err);font-weight:700}.bus-key{margin:8px 0 0;font-size:11px}.bus-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.bus-nav b{font-size:17px}.bus-go{width:44px;height:44px;border:var(--hair);border-radius:50%;background:#fff;color:var(--ink);font-size:16px;cursor:pointer}.bus-go:disabled{opacity:.3;cursor:default}.bus-day.today{box-shadow:0 0 0 3px var(--blue-bg),0 0 0 4.5px var(--blue)}.bus-day.past:not(.on){opacity:.55}#busList .bus-detail{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--blue-bg)}#busList .bus-detail>div{margin-top:2px}#statusCard{background:var(--card)}#statusCard>.q::before{content:"STATUS"}#statusList{display:grid;gap:10px}#statusList .child-entry{padding:14px;background:var(--cream)}#statusList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentCard{background:var(--card)}#recentList{display:grid;gap:10px}#recentList .child-entry{padding:14px;background:var(--cream)}#recentList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentList .secondary{font-size:14px;min-height:44px}.footer{margin:26px 10px 0;text-align:center;font-size:11px;color:var(--muted);line-height:1.8}.footer-brand{display:block;margin-bottom:5px;font:700 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.2em;color:var(--blue)}.hidden{display:none!important}
+#busCard{background:var(--card)}#busCard>.q::before{content:"BUS"}#busList{display:grid;gap:10px}#busList .child-entry>div{font-size:14px;line-height:1.7;overflow-wrap:anywhere;margin-top:6px}.bus-cal{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px}.bus-wd{text-align:center;font-size:12px;font-weight:700;color:var(--muted)}.bus-day{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-height:68px;padding:5px 5px 6px;border:1px solid var(--line,#e2e2e2);border-radius:12px;background:#fff;color:var(--ink);font:inherit;cursor:pointer;text-align:left}.bus-day.none{border-style:dashed;background:transparent;color:#b5b9c0;cursor:default}.bus-day.rest{background:var(--pink-soft,#fbeef5);border-color:#f6c9df}.bus-day.on{border:2px solid var(--blue);padding:4px 4px 5px;box-shadow:0 2px 8px rgba(95,140,173,.25)}.bus-num{font:700 13px/1.1 "Space Grotesk",system-ui,sans-serif}.bus-today{position:absolute;top:4px;right:4px;padding:0 5px;border-radius:999px;background:#f13894;color:#fff;font-size:9px;font-weight:700;line-height:15px}.bus-bar{display:block;height:17px;border-radius:5px;background:var(--blue);color:#fff;font-size:10px;font-weight:700;line-height:17px;text-align:center}.bus-bar.off{background:#fde3ef;color:#d81b74}.bus-bar.empty{background:#f1f2f4}.bus-rest{margin-top:6px;text-align:center;color:#d81b74;font-size:15px;font-weight:700}.bus-key{display:flex;flex-wrap:wrap;gap:6px 12px;margin:10px 0 0;font-size:11px;color:var(--muted)}.bus-k{display:inline-flex;align-items:center;gap:4px}.bus-k .bus-bar{min-width:26px;padding:0 6px;height:15px;line-height:15px}.bus-k .bus-rest{margin:0;font-size:12px}#busList .bus-detail{margin-top:10px;padding:12px;border-radius:14px;background:#fff;border:1px solid var(--line,#e2e2e2)}.bus-dh{display:block;margin-bottom:6px;font-size:15px}#busList .bus-detail>.bus-trip{display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--blue-bg)}.bus-trip.off{background:var(--pink-soft,#fbeef5)!important}.bus-em{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:18px}.bus-tt{font-size:15px;font-weight:700}.bus-trip.off .bus-tt{color:#d81b74}.bus-ts{font-size:12px;color:var(--muted)}.bus-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.bus-nav b{font-size:17px}.bus-go{width:44px;height:44px;border:var(--hair);border-radius:50%;background:#fff;color:var(--ink);font-size:16px;cursor:pointer}.bus-go:disabled{opacity:.3;cursor:default}.bus-day.past:not(.on){opacity:.55}#statusCard{background:var(--card)}#statusCard>.q::before{content:"STATUS"}#statusList{display:grid;gap:10px}#statusList .child-entry{padding:14px;background:var(--cream)}#statusList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentCard{background:var(--card)}#recentList{display:grid;gap:10px}#recentList .child-entry{padding:14px;background:var(--cream)}#recentList .child-entry>div{font-size:14px;line-height:1.8;overflow-wrap:anywhere}#recentList .secondary{font-size:14px;min-height:44px}.footer{margin:26px 10px 0;text-align:center;font-size:11px;color:var(--muted);line-height:1.8}.footer-brand{display:block;margin-bottom:5px;font:700 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.2em;color:var(--blue)}.hidden{display:none!important}
 @media(min-width:600px){header{padding:18px 22px}main{padding:22px 20px 32px}}@media(max-width:374px){header{padding:12px 14px;gap:10px}header h1{font-size:19px}main{padding-left:12px;padding-right:12px}.card{padding:16px 14px 20px}label.opt{font-size:14px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 /* One language at a time (横手 2026-12-15): <x-ja>/<x-th> hold the two versions of a text; the flags in the header pick one. */
 html:not([data-lang=th]) x-th,html[data-lang=th] x-ja{display:none}
@@ -884,15 +884,22 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   }
   function busDetail(box, c, day) {
     box.replaceChildren();
-    const head = document.createElement('b'); head.textContent = uiDate(day.date); box.appendChild(head);
+    const head = document.createElement('b'); head.className = 'bus-dh'; head.textContent = uiDate(day.date); box.appendChild(head);
     if (!day.items.length) { const n = document.createElement('div'); n.textContent = T('バスの予定はありません', 'ไม่มีรถวันนี้'); box.appendChild(n); }
-    day.items.forEach(i => {
-      const line = document.createElement('div');
-      const st = BUS_STATUS[i.status] || ['乗車なし', 'ไม่ได้นั่ง'];
-      const tr = BUS_TRIP[i.trip] || [i.trip, i.trip];
-      line.textContent = T(tr[0], tr[1]) + ' · ' + T(st[0], st[1]) + (i.status === 'riding' ? ' · ' + [i.stop, i.time, i.bus ? (i.busEmoji || '') + i.bus : ''].filter(Boolean).join(' ') : '');
-      box.appendChild(line);
-    });
+    day.items.filter(i => i.status === 'riding' || !day.items.some(j => j !== i && j.status === 'riding' && (j.trip === 'am') === (i.trip === 'am')))
+      .forEach(i => { // a trip moved away is shown once, as the trip the child takes
+        const ride = i.status === 'riding';
+        const row = document.createElement('div'); row.className = 'bus-trip' + (ride ? '' : ' off');
+        const em = document.createElement('span'); em.className = 'bus-em'; em.textContent = ride ? (i.busEmoji || '🚌') : '—';
+        const main = document.createElement('div');
+        const top = document.createElement('div'); top.className = 'bus-tt';
+        const tr = i.trip === 'am' ? T('朝', 'เช้า') : T('帰り', 'กลับ') + (ride && BUS_TRIP[i.trip] && i.trip !== 'am' ? '（' + T(BUS_TRIP[i.trip][0], BUS_TRIP[i.trip][1]) + '）' : '');
+        const st = BUS_STATUS[i.status] || ['乗車なし', 'ไม่ได้นั่ง'];
+        top.textContent = tr + '　' + (ride ? (i.time || '') : T(st[0], st[1]));
+        main.appendChild(top);
+        if (ride) { const sub = document.createElement('div'); sub.className = 'bus-ts'; sub.textContent = [i.stop, i.bus].filter(Boolean).join(' · '); main.appendChild(sub); }
+        row.append(em, main); box.appendChild(row);
+      });
   }
   const monthTitle = (m) => { const p = m.split('-').map(Number); return T(p[0] + '年' + p[1] + '月', ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][p[1]] + ' ' + (p[0] + 543)); };
   function renderBus(data) {
@@ -925,13 +932,14 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
         const cell = document.createElement(day ? 'button' : 'div');
         cell.className = 'bus-day' + (day ? '' : ' none') + (d === today ? ' today' : '') + (d < today ? ' past' : '');
         const num = document.createElement('span'); num.className = 'bus-num'; num.textContent = String(n); cell.appendChild(num);
+        if (d === today) { const tg = document.createElement('span'); tg.className = 'bus-today'; tg.textContent = T('今日', 'วันนี้'); cell.appendChild(tg); }
         if (day) {
           cell.type = 'button';
           const m = busMarks(day);
-          [['朝', 'เช้า', m.am, m.amOff], ['帰', 'กลับ', m.pm, m.pmOff]].forEach(x => {
-            if (!x[2]) return;
-            const r = document.createElement('span'); r.className = 'bus-mark' + (x[3] ? ' off' : '');
-            r.textContent = T(x[0], x[1]) + ' ' + x[2]; cell.appendChild(r);
+          if ((m.amOff || !m.am) && (m.pmOff || !m.pm)) { cell.classList.add('rest'); const r = document.createElement('span'); r.className = 'bus-rest'; r.textContent = T('休', 'หยุด'); cell.appendChild(r); }
+          else [[T('朝', 'เช้า'), m.am, m.amOff], [m.pm === '16' || m.pm === '14' ? m.pm + ':00' : T('帰', 'กลับ'), m.pm, m.pmOff]].forEach(x => {
+            const r = document.createElement('span'); r.className = 'bus-bar' + (!x[1] ? ' empty' : x[2] ? ' off' : '');
+            r.textContent = !x[1] ? '' : x[2] ? '×' : x[0]; cell.appendChild(r);
           });
           cell.onclick = () => { cells.forEach(b => b.classList.remove('on')); cell.classList.add('on'); busDetail(detail, c, day); };
           cells.push(cell);
@@ -940,8 +948,11 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
         grid.appendChild(cell);
       }
       box.appendChild(grid);
-      const key = document.createElement('p'); key.className = 'note bus-key';
-      key.textContent = T('○ 乗車　× 乗らない　16・14 帰りの便', '○ นั่งรถ　× ไม่นั่ง　16・14 รอบกลับ');
+      const key = document.createElement('div'); key.className = 'bus-key';
+      [['bus-bar', T('朝', 'เช้า'), T('乗車', 'นั่งรถ')], ['bus-bar', '14:00・16:00', T('帰りの便', 'รอบกลับ')], ['bus-bar off', '×', T('乗らない', 'ไม่นั่ง')], ['bus-rest', T('休', 'หยุด'), T('お休み', 'หยุดทั้งวัน')]].forEach(k => {
+        const it = document.createElement('span'); it.className = 'bus-k'; const sw = document.createElement('span'); sw.className = k[0]; sw.textContent = k[1];
+        it.append(sw, document.createTextNode(k[2])); key.appendChild(it);
+      });
       box.appendChild(key); box.appendChild(detail);
       (pick || cells[0]) && (pick || cells[0]).click();
       list.appendChild(box);
