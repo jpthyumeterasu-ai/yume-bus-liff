@@ -852,6 +852,10 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       text.textContent = x.name + ' · ' + x.date + (x.endDate ? ' 〜 ' + x.endDate : '') + ' · ' + typeText(x.type) + ' · ' + T(o[0], o[1]);
       row.append(text); (i === 0 ? list : rest).appendChild(row);
     });
+    if (state.statusOpen && rows.length > 1) {
+      const foot = document.createElement('button'); foot.type = 'button'; foot.className = 'secondary';
+      setT(foot, '閉じる ▲', 'ซ่อน ▲'); foot.onclick = () => { state.statusOpen = false; renderStatus(items); }; rest.appendChild(foot);
+    }
     const n = rows.length - 1;
     const open = !!state.statusOpen && n > 0;
     show('statusRest', open);
@@ -886,6 +890,8 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       list.appendChild(box);
     });
     if (data.unverified) { const w = document.createElement('p'); w.className = 'note'; w.textContent = T('※この期間の時間表はまだ確認中です。', '※ ตารางช่วงนี้ยังอยู่ระหว่างตรวจสอบ'); list.appendChild(w); }
+    const bottom = document.createElement('button'); bottom.type = 'button'; bottom.className = 'secondary';
+    setT(bottom, '閉じる ▲', 'ปิดตารางรถ ▲'); bottom.onclick = hideBus; list.appendChild(bottom); // a long list needs a close button at its foot too
   }
   async function loadBus() {
     const button = $('busShow'); button.disabled = true; show('e-bus', false);
@@ -899,7 +905,8 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   }
   $('busShow').addEventListener('click', loadBus);
   // Closing only hides the list; opening again loads the newest plan.
-  $('busHide').addEventListener('click', () => { $('busList').replaceChildren(); show('busHide', false); show('busShow', true); show('e-bus', false); });
+  const hideBus = () => { $('busList').replaceChildren(); show('busHide', false); show('busShow', true); show('e-bus', false); };
+  $('busHide').addEventListener('click', hideBus);
 
   // The 12:00 notice switch. It saves at once on change (no submit needed) and never touches the bus request.
   function renderNotice(data) {
