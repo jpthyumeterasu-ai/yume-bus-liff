@@ -7,7 +7,7 @@
 <title>ユメカレンダー</title>
 <!-- ユメカレンダー: parents choose next month's attendance days (opened as https://liff.line.me/<LIFF_ID>/calendar.html).
      Same LINE login and Apps Script backend as the bus form (actions init_calendar / save_calendar).
-     Rules shown here (days per week, deadline) are drafts from the 12/18 meeting, not school policy yet. -->
+     Course rules follow 入園のしおり (毎日 / 週3 月水金 / 週2 火木・水金 / 月10日, deadline the 20th): to be confirmed by the school. -->
 <link rel="preconnect" href="https://static.line-scdn.net">
 <link rel="preconnect" href="https://script.google.com">
 <style>
@@ -39,6 +39,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
 .day small{font-size:9px;font-weight:400;line-height:1.1;color:var(--muted)}
 .day.out{visibility:hidden}.day.off{background:#eef1f4;border-color:#eef1f4;color:#b2bbc3;cursor:default}
 .day.hol{background:var(--pink-bg);border-color:var(--pink-bg);color:var(--pink);cursor:default}.day.hol small{color:var(--pink)}
+.day.nc{background:#f6f8fa;border-color:#e3e8ec;color:#b2bbc3;cursor:default}.day.nc small{color:#b2bbc3}
 .day.on{background:var(--blue);border-color:var(--blue);color:#fff}.day.on small{color:#e6f0f7}
 .day:disabled{cursor:default}
 .day:focus-visible,.kid:focus-visible,button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
@@ -90,11 +91,36 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     return new Date(d.getTime() - wd * 86400000).toISOString().slice(0, 10);
   }
   function weekCount(days, date) { const w = weekKey(date); return days.filter(d => weekKey(d) === w).length; }
-  // Tapping a day: turn it off, or on when that week still has room. Returns the new list or an error key.
-  function toggleDay(days, date, perWeek) {
+  // A course: all = every school day, weekdays = fixed weekdays (1 = Mon), month = up to N a month, week = up to N a week.
+  // Same rule as centralRule_ in apps-script/Central.gs. An older server sends only plan.days (days per week).
+  function courseRule(daysRule, perWeek) {
+    const s = String(daysRule == null ? '' : daysRule).trim().toLowerCase(); let m;
+    if (s === 'all') return { kind: 'all' };
+    if ((m = s.match(/^wd:([1-5](?:,[1-5])*)$/))) return { kind: 'weekdays', weekdays: m[1].split(',').map(Number) };
+    if ((m = s.match(/^month:(\d{1,2})$/)) && +m[1] > 0) return { kind: 'month', max: +m[1] };
+    if (s) return { kind: 'bad' };
+    const n = perWeek === '' || perWeek == null ? 0 : Number(perWeek) || 0;
+    return n ? { kind: 'week', max: n } : { kind: 'all' };
+  }
+  const ruleOf = plan => plan.rule && plan.rule.kind ? plan.rule : courseRule('', plan.days);
+  const weekdayOf = date => new Date(date + 'T00:00:00Z').getUTCDay();
+  function courseDays(rule, schoolDays) {
+    return rule.kind === 'weekdays' ? schoolDays.filter(d => rule.weekdays.includes(weekdayOf(d))) : rule.kind === 'bad' ? [] : schoolDays.slice();
+  }
+  const fixedCourse = rule => rule.kind === 'all' || rule.kind === 'weekdays'; // starts ticked: the parent takes off absences
+  // Tapping a day: turn it off, or on when the course still has room. Returns the new list or an error key.
+  function toggleDay(days, date, rule) {
     if (days.includes(date)) return { days: days.filter(d => d !== date) };
-    if (weekCount(days, date) >= perWeek) return { error: 'week_full' };
+    if (rule.kind === 'week' && weekCount(days, date) >= rule.max) return { error: 'week_full' };
+    if (rule.kind === 'month' && days.length >= rule.max) return { error: 'month_full' };
     return { days: days.concat(date).sort() };
+  }
+  function courseText(rule) {
+    const ja = ['日', '月', '火', '水', '木', '金', '土'];
+    return rule.kind === 'all' ? tx('毎日（週5）', 'ทุกวัน (5 วัน/สัปดาห์)')
+      : rule.kind === 'weekdays' ? tx('毎週 ' + rule.weekdays.map(w => ja[w]).join('・'), 'ทุกสัปดาห์ ' + rule.weekdays.map(w => WD_TH[w]).join(' '))
+      : rule.kind === 'month' ? tx('月' + rule.max + '日まで', 'สูงสุด ' + rule.max + ' วัน/เดือน')
+      : rule.kind === 'week' ? tx('週' + rule.max + '日まで', 'สูงสุด ' + rule.max + ' วัน/สัปดาห์') : '—';
   }
   function dateLabel(d) {
     const p = d.split('-').map(Number), wd = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
@@ -131,17 +157,18 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       html += '<div class="card lock"><div class="big">🔒</div><b>' + monthLabel(d.month) + tx('分のお支払いがまだ確認できていません', ' ยังไม่พบการชำระเงิน') + '</b><p class="note">' +
         tx('お支払いが確認できると、登園日を選べるようになります。', 'เมื่อโรงเรียนยืนยันการชำระเงินแล้ว จะเลือกวันมาเรียนได้') + '</p></div>';
     } else {
-      const every = !kid.plan.days, ro = every || closed();
+      const rule = ruleOf(kid.plan), ro = closed(), allowed = courseDays(rule, d.schoolDays);
       html += '<div class="card"><h2>' + tx('プラン', 'แผน') + '</h2><dl class="plan"><dt>' + tx('プラン', 'แผน') + '</dt><dd>' + tx(esc(kid.plan.ja), esc(kid.plan.th)) + '</dd>' +
-        '<dt>' + tx('日数', 'จำนวนวัน') + '</dt><dd>' + (every ? tx('毎日', 'ทุกวัน') : tx('週' + kid.plan.days + '日まで', 'สูงสุด ' + kid.plan.days + ' วัน/สัปดาห์')) + '</dd>' +
+        '<dt>' + tx('日数', 'จำนวนวัน') + '</dt><dd>' + courseText(rule) + '</dd>' +
         '<dt>' + tx('バス', 'รถบัส') + '</dt><dd>' + (kid.bus ? tx('利用する', 'ใช้') : tx('利用しない', 'ไม่ใช้')) + '</dd></dl>' +
         (d.deadline ? '<div class="deadline">' + tx('締切 ', 'ปิดรับ ') + dateLabel(d.deadline) + (closed() ? tx('（締め切りました）', ' (ปิดแล้ว)') : '') + '</div>' : '') + '</div>';
-      const days = every ? d.schoolDays : pick.days;
-      html += '<div class="card"><div class="cal-head"><b>' + monthLabel(d.month) + '</b><span class="counter">' + (every ? '' : '<strong>' + days.length + '</strong> ' + tx('日', 'วัน')) + '</span></div>' + grid(days, ro) +
+      const days = pick.days;
+      html += '<div class="card"><div class="cal-head"><b>' + monthLabel(d.month) + '</b><span class="counter"><strong>' + days.length + '</strong>' + (rule.kind === 'month' ? ' / ' + rule.max : '') + ' ' + tx('日', 'วัน') + '</span></div>' + grid(days, ro, allowed) +
         '<div class="msg" id="msg" role="status" aria-live="polite"></div><div class="legend"><span><i style="background:var(--blue)"></i>' + tx('登園する日', 'วันมาเรียน') +
         '</span><span><i style="background:var(--pink-bg)"></i>' + tx('祝日・園休み', 'วันหยุด') + '</span><span><i style="background:#eef1f4"></i>' + tx('土日', 'เสาร์-อาทิตย์') + '</span></div></div>';
-      if (every) html += '<p class="note">' + tx('毎日プランなので、選ぶ必要はありません。', 'แผนทุกวัน ไม่ต้องเลือกวัน') + '</p>';
-      else {
+      if (fixedCourse(rule) && !ro) html += '<p class="note">' + tx('コースの曜日に最初からチェックしています。お休みする日だけ外して送信してください。', 'ติ๊กวันตามคอร์สไว้ให้แล้ว เอาออกเฉพาะวันที่ไม่มา แล้วกดส่ง') + '</p>';
+      if (rule.kind === 'weekdays') html += '<p class="note">' + tx('コース以外の曜日に登園したいときは、園にご相談ください。', 'ถ้าอยากมาวันอื่นนอกคอร์ส กรุณาปรึกษาโรงเรียน') + '</p>';
+      {
         html += '<div class="card"><h2>' + tx('選んだ日', 'วันที่เลือก') + (kid.bus ? tx('とバス', ' และรถบัส') : '') + '</h2><ul class="list">' + (days.length ? days.map(x =>
           '<li><span>' + dateLabel(x) + '</span>' + (kid.bus ? '<label class="sw"><input type="checkbox" data-bus="' + x + '"' + (pick.noBus.includes(x) ? '' : ' checked') + (ro ? ' disabled' : '') + '>' + tx('バス', 'รถ') + '</label>' : '') + '</li>').join('')
           : '<li class="empty">' + tx('カレンダーの日付をタップしてください', 'แตะวันที่ในปฏิทิน') + '</li>') + '</ul></div>';
@@ -149,18 +176,19 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
         if (kid.savedAt) html += '<p class="note">' + tx('送信済み: ', 'ส่งแล้ว: ') + esc(kid.savedAt) + tx('（締切まで変更できます）', ' (แก้ได้จนถึงวันปิดรับ)') + '</p>';
       }
     }
-    html += '<p class="note">' + tx('※ 選べる日数と締切は案です。園の正式なルールではありません。', '※ จำนวนวันและวันปิดรับเป็นร่าง ยังไม่ใช่กติกาทางการของโรงเรียน') + '</p>';
+    html += '<p class="note">' + tx('※ コースと締切は入園のしおりをもとにした案です。園の確認前です。', '※ คอร์สและวันปิดรับร่างจากคู่มือเข้าเรียน รอโรงเรียนยืนยัน') + '</p>';
     app.innerHTML = html;
   }
-  function grid(days, readOnly) {
+  function grid(days, readOnly, allowed) {
     const d = state.data, p = d.month.split('-').map(Number), first = new Date(Date.UTC(p[0], p[1] - 1, 1)).getUTCDay(), n = new Date(Date.UTC(p[0], p[1], 0)).getUTCDate();
-    const school = new Set(d.schoolDays), hol = {}; (d.holidays || []).forEach(h => { hol[h.date] = h.note; });
+    const school = new Set(d.schoolDays), course = new Set(allowed || d.schoolDays), hol = {}; (d.holidays || []).forEach(h => { hol[h.date] = h.note; });
     let g = '<div class="grid">' + WD_JA.map((w, i) => '<div class="dow' + (i === 0 || i === 6 ? ' we' : '') + '">' + tx(w, WD_TH[i]) + '</div>').join('');
     for (let i = 0; i < first; i++) g += '<div class="day out"></div>';
     for (let day = 1; day <= n; day++) {
       const date = d.month + '-' + String(day).padStart(2, '0'), wd = (first + day - 1) % 7;
       if (wd === 0 || wd === 6) g += '<button type="button" class="day off" disabled>' + day + '</button>';
       else if (!school.has(date)) g += '<button type="button" class="day hol" disabled>' + day + '<small>' + esc(hol[date] || '休') + '</small></button>';
+      else if (!course.has(date)) g += '<button type="button" class="day nc" disabled>' + day + '<small>' + tx('コース外', 'นอกคอร์ส') + '</small></button>';
       else { const on = days.includes(date); g += '<button type="button" class="day' + (on ? ' on' : '') + '" data-day="' + date + '" aria-pressed="' + on + '"' + (readOnly ? ' disabled' : '') + '>' + day + '</button>'; }
     }
     return g + '</div>';
@@ -172,8 +200,9 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     if (kidBtn) { state.kid = kidBtn.dataset.kid; render(); return; }
     const dayBtn = target.closest && target.closest('[data-day]');
     if (dayBtn && !dayBtn.disabled) {
-      const kid = kidOf(), pick = state.pick[kid.id], r = toggleDay(pick.days, dayBtn.dataset.day, kid.plan.days);
-      if (r.error) { say('この週はもう' + kid.plan.days + '日選んでいます。ほかの日を外してから選んでください。', 'สัปดาห์นี้เลือกครบ ' + kid.plan.days + ' วันแล้ว เอาวันอื่นออกก่อน'); return; }
+      const kid = kidOf(), rule = ruleOf(kid.plan), pick = state.pick[kid.id], r = toggleDay(pick.days, dayBtn.dataset.day, rule);
+      if (r.error === 'week_full') { say('この週はもう' + rule.max + '日選んでいます。ほかの日を外してから選んでください。', 'สัปดาห์นี้เลือกครบ ' + rule.max + ' วันแล้ว เอาวันอื่นออกก่อน'); return; }
+      if (r.error === 'month_full') { say('今月はもう' + rule.max + '日選んでいます。ほかの日を外してから選んでください。', 'เดือนนี้เลือกครบ ' + rule.max + ' วันแล้ว เอาวันอื่นออกก่อน'); return; }
       pick.days = r.days; pick.noBus = pick.noBus.filter(x => r.days.includes(x)); render(); return;
     }
     if (target.id === 'toConfirm') openConfirm();
@@ -189,7 +218,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       '</ul><div class="msg" id="cfMsg" role="status" aria-live="polite"></div><button type="button" class="primary" id="send">' + tx('送信する', 'ส่ง') + '</button><button type="button" class="ghost" id="back">' + tx('戻って直す', 'กลับไปแก้') + '</button>';
     $('confirm').hidden = false; $('send').focus && $('send').focus();
   }
-  const ERR = { not_paid: ['お支払いが確認できていません。', 'ยังไม่พบการชำระเงิน'], too_many_days: ['週の日数が多すぎます。', 'จำนวนวันต่อสัปดาห์เกินแผน'],
+  const ERR = { not_paid: ['お支払いが確認できていません。', 'ยังไม่พบการชำระเงิน'], too_many_days: ['選べる日数を超えています。', 'จำนวนวันเกินคอร์ส'], unknown_plan: ['コースの設定に問題があります。園にご連絡ください。', 'ตั้งค่าคอร์สไม่ถูกต้อง กรุณาติดต่อโรงเรียน'],
     calendar_closed: ['締切を過ぎています。園にご連絡ください。', 'เลยวันปิดรับแล้ว กรุณาติดต่อโรงเรียน'], invalid_days: ['選べない日が含まれています。', 'มีวันที่เลือกไม่ได้'],
     not_linked: ['このお子さまはこのLINEと連携されていません。', 'เด็กคนนี้ไม่ได้เชื่อมกับ LINE นี้'] };
   async function send() {
@@ -216,8 +245,11 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   }
   function start(data) {
     state.data = data;
-    data.children.forEach(c => { state.pick[c.id] = { days: c.days.slice(), noBus: c.noBus.slice() }; });
-    if (data.children.length) state.kid = (data.children.find(c => c.paid && c.plan && c.plan.days) || data.children[0]).id;
+    data.children.forEach(c => { // nothing sent yet on a fixed course: start with the course days ticked
+      const rule = c.plan ? ruleOf(c.plan) : null, fresh = !c.savedAt && rule && fixedCourse(rule);
+      state.pick[c.id] = { days: fresh ? courseDays(rule, data.schoolDays) : c.days.slice(), noBus: c.noBus.slice() };
+    });
+    if (data.children.length) state.kid = (data.children.find(c => c.paid && c.plan) || data.children[0]).id;
     render();
   }
   function loadLiff() {
