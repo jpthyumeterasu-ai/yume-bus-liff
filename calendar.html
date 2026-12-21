@@ -147,16 +147,13 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     }
     const kid = kidOf(), pick = state.pick[kid.id];
     let html = '<div class="card"><h2>' + tx('お子さま', 'เด็ก') + '</h2><div class="kids">' + d.children.map(c => {
-      const pill = !c.plan ? '' : !c.paid ? '<span class="pill unpaid">' + tx('未入金', 'ยังไม่จ่าย') + '</span>'
-        : c.savedAt ? '<span class="pill sent">' + tx('送信済み', 'ส่งแล้ว') + '</span>' : '<span class="pill paid">' + tx('入金済み', 'จ่ายแล้ว') + '</span>';
+      const pill = !c.plan ? '' : (c.savedAt ? '<span class="pill sent">' + tx('送信済み', 'ส่งแล้ว') + '</span>' : '') +
+        (c.paid ? '<span class="pill paid">' + tx('入金済み', 'จ่ายแล้ว') + '</span>' : '<span class="pill unpaid">' + tx('未入金', 'ยังไม่จ่าย') + '</span>');
       return '<button type="button" class="kid" data-kid="' + esc(c.id) + '" aria-pressed="' + (c.id === kid.id) + '"><b>' + esc(c.name) + '</b><small>' + esc([c.branch, c.cls].filter(Boolean).join(' ')) + '</small>' + pill + '</button>';
     }).join('') + '</div></div>';
     if (!kid.plan) {
       html += '<div class="card lock"><div class="big">📝</div><b>' + monthLabel(d.month) + tx('のプランがまだ登録されていません', ' ยังไม่มีแผนของเด็ก') + '</b><p class="note">' + tx('園にお問い合わせください。', 'กรุณาติดต่อโรงเรียน') + '</p></div>';
-    } else if (!kid.paid) {
-      html += '<div class="card lock"><div class="big">🔒</div><b>' + monthLabel(d.month) + tx('分のお支払いがまだ確認できていません', ' ยังไม่พบการชำระเงิน') + '</b><p class="note">' +
-        tx('お支払いが確認できると、登園日を選べるようになります。', 'เมื่อโรงเรียนยืนยันการชำระเงินแล้ว จะเลือกวันมาเรียนได้') + '</p></div>';
-    } else {
+    } else { // paid or not, a child with a plan chooses days (BIG 12/21); the 未入金 tag above still shows
       const rule = ruleOf(kid.plan), ro = closed(), allowed = courseDays(rule, d.schoolDays);
       html += '<div class="card"><h2>' + tx('プラン', 'แผน') + '</h2><dl class="plan"><dt>' + tx('プラン', 'แผน') + '</dt><dd>' + tx(esc(kid.plan.ja), esc(kid.plan.th)) + '</dd>' +
         '<dt>' + tx('日数', 'จำนวนวัน') + '</dt><dd>' + courseText(rule) + '</dd>' +
@@ -218,7 +215,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       '</ul><div class="msg" id="cfMsg" role="status" aria-live="polite"></div><button type="button" class="primary" id="send">' + tx('送信する', 'ส่ง') + '</button><button type="button" class="ghost" id="back">' + tx('戻って直す', 'กลับไปแก้') + '</button>';
     $('confirm').hidden = false; $('send').focus && $('send').focus();
   }
-  const ERR = { not_paid: ['お支払いが確認できていません。', 'ยังไม่พบการชำระเงิน'], too_many_days: ['選べる日数を超えています。', 'จำนวนวันเกินคอร์ส'], unknown_plan: ['コースの設定に問題があります。園にご連絡ください。', 'ตั้งค่าคอร์สไม่ถูกต้อง กรุณาติดต่อโรงเรียน'],
+  const ERR = { not_paid: ['お支払いが確認できていません。', 'ยังไม่พบการชำระเงิน'], no_plan: ['プランがまだ登録されていません。園にお問い合わせください。', 'ยังไม่มีแผน กรุณาติดต่อโรงเรียน'], too_many_days: ['選べる日数を超えています。', 'จำนวนวันเกินคอร์ส'], unknown_plan: ['コースの設定に問題があります。園にご連絡ください。', 'ตั้งค่าคอร์สไม่ถูกต้อง กรุณาติดต่อโรงเรียน'],
     calendar_closed: ['締切を過ぎています。園にご連絡ください。', 'เลยวันปิดรับแล้ว กรุณาติดต่อโรงเรียน'], invalid_days: ['選べない日が含まれています。', 'มีวันที่เลือกไม่ได้'],
     not_linked: ['このお子さまはこのLINEと連携されていません。', 'เด็กคนนี้ไม่ได้เชื่อมกับ LINE นี้'] };
   async function send() {
@@ -249,7 +246,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       const rule = c.plan ? ruleOf(c.plan) : null, fresh = !c.savedAt && rule && fixedCourse(rule);
       state.pick[c.id] = { days: fresh ? courseDays(rule, data.schoolDays) : c.days.slice(), noBus: c.noBus.slice() };
     });
-    if (data.children.length) state.kid = (data.children.find(c => c.paid && c.plan) || data.children[0]).id;
+    if (data.children.length) state.kid = (data.children.find(c => c.plan) || data.children[0]).id;
     render();
   }
   function loadLiff() {
