@@ -258,7 +258,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   // ==== Fill these two values (see README.md) ====
   // Stamped with a build id when the page is published to GitHub Pages ('dev' = local copy, no check). LINE's browser may keep an old
   // copy of this page; on open, the page asks the server for the newest copy and reloads itself once if the build id differs.
-  const BUILD = 'dev';
+  const BUILD = '20261221162505';
   (async function selfUpdate() {
     try {
       if (BUILD === 'dev' || typeof fetch !== 'function') return;
@@ -826,7 +826,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
 
   // The child's own bus plan for the next two weeks. Loaded only when the button is pressed (it reads the whole bus sheet on the server).
   const BUS_TRIP = { am: ['朝', 'เช้า'], pm14: ['14:00便', 'รอบ 14:00'], pm16: ['16:00便', 'รอบ 16:00'] };
-  const BUS_STATUS = { riding: ['乗車', 'นั่งรถ'], cancelled: ['お休み（申請済み）', 'หยุด (ส่งคำขอแล้ว)'], absent: ['お休み', 'หยุด'], mama: ['ママお迎え', 'ผู้ปกครองรับเอง'],
+  const BUS_STATUS = { riding: ['乗車', 'นั่งรถ'], cancelled: ['キャンセル（申請済み）', 'ยกเลิกรถ (ส่งคำขอแล้ว)'], absent: ['お休み', 'หยุด'], mama: ['ママお迎え', 'ผู้ปกครองรับเอง'],
     away: ['一時帰国', 'กลับประเทศชั่วคราว'], moving: ['引っ越し', 'ย้ายบ้าน'], moved_to_16: ['16:00便に変更', 'ย้ายไปรอบ 16:00'], moved_to_14: ['14:00便に変更', 'ย้ายไปรอบ 14:00'] };
   // Calendar view (school asked 12/21): Mon–Fri rows for the two weeks, 朝 and 帰り marks in each day; tap a day for stop, time and bus.
   const BUS_WD = ['日', '月', '火', '水', '木', '金', '土'], BUS_WD_TH = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
@@ -898,8 +898,8 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
         if (day) {
           cell.type = 'button';
           const m = busMarks(day);
-          if ((m.amOff || !m.am) && (m.pmOff || !m.pm)) { cell.classList.add('rest'); const r = document.createElement('span'); r.className = 'bus-rest'; r.textContent = T('休', 'หยุด'); cell.appendChild(r); }
-          else [[T('朝', 'เช้า'), m.am, m.amOff], [m.pm === '16' || m.pm === '14' ? m.pm + ':00' : T('帰', 'กลับ'), m.pm, m.pmOff]].forEach(x => {
+          // No bus both ways is not always a day off (arino 12/21): each trip shows its own ×, no 休 for the whole day.
+          [[T('朝', 'เช้า'), m.am, m.amOff], [m.pm === '16' || m.pm === '14' ? m.pm + ':00' : T('帰', 'กลับ'), m.pm, m.pmOff]].forEach(x => {
             const r = document.createElement('span'); r.className = 'bus-bar' + (!x[1] ? ' empty' : x[2] ? ' off' : '');
             r.textContent = !x[1] ? '' : x[2] ? '×' : x[0]; cell.appendChild(r);
           });
@@ -911,7 +911,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       }
       box.appendChild(grid);
       const key = document.createElement('div'); key.className = 'bus-key';
-      [['bus-bar', T('朝', 'เช้า'), T('乗車', 'นั่งรถ')], ['bus-bar', '14:00・16:00', T('帰りの便', 'รอบกลับ')], ['bus-bar off', '×', T('乗らない', 'ไม่นั่ง')], ['bus-rest', T('休', 'หยุด'), T('お休み', 'หยุดทั้งวัน')], ['bus-req', '', T('申請で変更', 'เปลี่ยนตามคำขอ')]].forEach(k => {
+      [['bus-bar', T('朝', 'เช้า'), T('乗車', 'นั่งรถ')], ['bus-bar', '14:00・16:00', T('帰りの便', 'รอบกลับ')], ['bus-bar off', '×', T('乗らない', 'ไม่นั่ง')], ['bus-req', '', T('申請で変更', 'เปลี่ยนตามคำขอ')]].forEach(k => {
         const it = document.createElement('span'); it.className = 'bus-k'; const sw = document.createElement('span'); sw.className = k[0]; sw.textContent = k[1];
         it.append(sw, document.createTextNode(k[2])); key.appendChild(it);
       });
