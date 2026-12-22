@@ -59,6 +59,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
 .field{display:grid;gap:4px;margin-top:10px;font-size:12.5px;font-weight:700;color:var(--muted)}.field select,.field input,.field textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:400;padding:9px 11px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}.field textarea{resize:vertical}.field :focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 .away-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:end}.away-row .field{min-width:0}.away-row input[type=date]{min-width:0;max-width:100%;min-height:46px;-webkit-appearance:none;appearance:none;text-align:left}.away-row input[type=date]::-webkit-date-and-time-value{text-align:left}.away-row>span{padding-bottom:12px;color:var(--muted)}.day.away{background:var(--warn-bg);color:var(--warn);border-color:transparent}.ghost.small{margin-top:8px;min-height:40px;font-size:13px}
 .reg-kid{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.reg-kid>b{font-size:14px}.reg-kid .link{float:right;border:0;background:none;color:var(--red);font-size:13px;text-decoration:underline;padding:0}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.primary+.ghost{margin-top:8px}.code-in{font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:20px!important;letter-spacing:.14em;text-transform:uppercase}.flash{background:var(--ok-bg);border-color:var(--ok-bg);color:var(--ok);font-weight:700;font-size:14px}
+.pop{position:fixed;inset:0;z-index:20;background:rgba(30,40,50,.5);display:grid;place-items:center;padding:20px}.pop .panel{width:100%;max-width:360px;background:#fff;border-radius:22px;padding:26px 20px 20px;text-align:center}.pop .mark{width:72px;height:72px;margin:0 auto 12px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font-size:36px;font-weight:900}.pop h3{margin:0 0 12px;font-size:19px}.pop .who{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px}.pop .who b{display:block;font-size:17px}.pop .who small{color:var(--muted)}.pop .primary{margin-top:14px}
 </style>
 </head>
 <body>
@@ -85,7 +86,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   const tx = (ja, th) => '<x-ja>' + ja + '</x-ja><x-th>' + th + '</x-th>';
   const WD_JA = ['日', '月', '火', '水', '木', '金', '土'], WD_TH = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
   const TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  const state = { data: null, kid: '', pick: {}, sending: false, view: '', reg: null, regMsg: '', code: '', codeMsg: '', flash: '' };
+  const state = { data: null, kid: '', pick: {}, sending: false, view: '', reg: null, regMsg: '', code: '', codeMsg: '', flash: '', done: null };
   let liffReady = null;
 
   // Pure helpers (tested in tests/calendar-ui.test.cjs).
@@ -225,7 +226,17 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       if (kid.savedAt) html += '<p class="note">' + tx('送信済み: ', 'ส่งแล้ว: ') + esc(kid.savedAt) + tx('（締切まで変更できます）', ' (แก้ได้จนถึงวันปิดรับ)') + '</p>';
     }
     html += '<p class="note">' + tx('※ コースと締切は入園のしおりをもとにした案です。園の確認前です。', '※ คอร์สและวันปิดรับร่างจากคู่มือเข้าเรียน รอโรงเรียนยืนยัน') + '</p>';
+    if (state.done) html += donePopHtml(state.done);
     app.innerHTML = html;
+    if (state.done) { const b = $('doneGo'); if (b) b.focus(); }
+  }
+  // After a code links the account (BIG 12/22): a popup first, then the course and day page.
+  function donePopHtml(c) {
+    return '<div class="pop" role="dialog" aria-modal="true" aria-labelledby="doneTitle"><div class="panel"><div class="mark">✓</div>' +
+      '<h3 id="doneTitle">' + tx('登録が完了しました', 'ลงทะเบียนเสร็จแล้ว') + '</h3>' +
+      '<div class="who"><b>' + esc(c.name) + '</b><small>' + esc([c.branch, c.cls].filter(Boolean).join(' ')) + '</small></div>' +
+      '<p class="note">' + tx('LINEとお子さまの連携ができました。次に、コースと登園日を選んでください。', 'ผูก LINE กับลูกเรียบร้อยแล้ว ขั้นต่อไปเลือกคอร์สและวันมาเรียน') + '</p>' +
+      '<button type="button" class="primary" id="doneGo" data-act="doneGo">' + tx('コースと登園日を選ぶ', 'เลือกคอร์สและวันมาเรียน') + '</button></div></div>';
   }
   // First registration (BIG 12/22: ユメカレンダー first, then the bus). Same action as the bus form used: register_child.
   // Staff check it in the admin page; once linked, the child shows here to choose the course and days.
@@ -324,7 +335,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       const r = await call({ action: 'link_code', idToken: liff.getIDToken(), code });
       if (!r.ok) throw new Error(r.error);
       state.code = ''; state.view = ''; state.reg = null;
-      state.flash = tx(esc(r.child.name) + ' さんとLINEを連携しました。コースと登園日を選んでください。', 'ผูก LINE กับ ' + esc(r.child.name) + ' แล้ว เลือกคอร์สและวันมาเรียนได้เลย');
+      state.flash = ''; state.done = r.child; if (r.child && r.child.id) state.kid = r.child.id;
       state.sending = false;
       await load();
       return;
@@ -335,6 +346,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   }
   function onRegAct(act, i) {
     if (act === 'code') { sendCode(); return; }
+    if (act === 'doneGo') { state.done = null; render(); try { window.scrollTo(0, 0); } catch (_) { } return; }
     if (act === 'reg') { state.view = 'register'; state.regMsg = ''; regState(); }
     else if (act === 'regBack') { state.view = ''; state.regMsg = ''; }
     else if (act === 'regAdd') { const r = regState(); if (r.kids.length < 5) r.kids.push(newKid()); }
@@ -445,7 +457,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       pick.days = fresh ? startDays(rule, pick) : c.days.slice();
       if (!pick.period && c.plan) pick.period = PERIODS[schoolOf(c.plan)][0][0];
     });
-    if (data.children.length) state.kid = (data.children.find(c => c.plan) || data.children[0]).id;
+    if (data.children.length) state.kid = ((state.done && data.children.find(c => c.id === state.done.id)) || data.children.find(c => c.plan) || data.children[0]).id;
     render();
   }
   async function load() {
