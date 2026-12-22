@@ -71,7 +71,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
 :root{--mu:#2f8f6b}
 .day.mu{background:var(--mu);border-color:var(--mu);color:#fff}.day.mu small{color:#e3f4ec}
 .day.nc.can{cursor:pointer;color:var(--ink);background:#fff;border-style:dashed}.day.nc.can small{color:var(--muted)}
-.mu-head{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 4px;padding-top:12px;border-top:1px dashed var(--line)}
+.mu-head{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 4px;padding-top:12px;border-top:1px dashed var(--line)}.mu-card .mu-head{border-top:0;padding-top:0;margin-top:0}
 .mark.mu-mark{background:var(--mu);color:#fff}
 .mtabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px;padding-bottom:2px}.mtab{flex:0 0 auto;width:auto;min-width:64px;margin:0;padding:6px 10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;line-height:1.2}.mtab small{font-size:11px;color:var(--muted)}.mtab.on{border-color:var(--blue);background:var(--blue);color:#fff}.mtab.on small{color:#e6eef5}.mtab.empty:not(.on) small{color:var(--pink,#d6336c)}
 .cf-month{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.cf-mh{display:flex;justify-content:space-between;gap:8px;font-size:14px}.cf-mh span{color:var(--muted)}.cf-month.empty .cf-mh span{color:var(--pink,#d6336c);font-weight:700}
@@ -398,14 +398,16 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       const days = pick.days, bus = pick.busMode !== 'none';
       // ◀ ▶ also here: a later month of the period can be another course (BIG 12/22), e.g. 月10日 with days to pick.
       if (fixed) html += '<div class="card">' + monthNav(kid, pick) + '<div class="cal-head"><b>' + monthLabel(d.month) + '</b><span class="counter"><strong>' + days.length + '</strong> ' + tx('日', 'วัน') + '</span></div>' +
-        '<p class="note" style="margin-top:0">' + tx('登園日はコースで決まっています（' + courseText(rule) + '）。カレンダーで選ぶ必要はありません。', 'วันมาเรียนเป็นไปตามคอร์ส (' + courseText(rule) + ') ไม่ต้องเลือกในปฏิทิน') + '</p>' +
-        (makeUps(rule, pick) ? '<div class="mu-head"><b>' + tx('振替日を選ぶ', 'เลือกวันเรียนชดเชย') + '</b><span class="counter"><strong>' + pick.makeUp.length + '</strong> / ' + makeUps(rule, pick) + '</span></div>' +
+        '<p class="note" style="margin-top:0">' + tx('登園日はコースで決まっています（' + courseText(rule) + '）。カレンダーで選ぶ必要はありません。', 'วันมาเรียนเป็นไปตามคอร์ส (' + courseText(rule) + ') ไม่ต้องเลือกในปฏิทิน') + '</p>';
+      // 振替: a card under 一時帰国 (BIG 12/22: the parent sets the dates, then sees how many are left and which days can be picked).
+      const muCard = fixed && makeUps(rule, pick) ? '<div class="card mu-card"><div class="mu-head"><b>' + tx('振替日を選ぶ', 'เลือกวันเรียนชดเชย') + '</b><span class="counter"><strong>' + pick.makeUp.length + '</strong> / ' + makeUps(rule, pick) + '</span></div>' +
           '<p class="note" style="margin-top:0">' + tx('一時帰国でお休みになる登園日の代わりに、コース外の日を選べます。選んだ日をタップすると内容が見られます。', 'เลือกวันนอกคอร์สมาเรียนแทนวันที่หยุดเพราะกลับญี่ปุ่นได้ แตะวันที่เลือกแล้วเพื่อดูรายละเอียด') + '</p>' +
           grid(days, ro, courseDays(rule, d.schoolDays), pick, true) + '<div class="msg" id="msg" role="status" aria-live="polite"></div>' +
           '<div class="legend"><span><i style="background:var(--blue)"></i>' + tx('コースの登園日', 'วันเรียนตามคอร์ส') + '</span><span><i style="background:var(--mu)"></i>' + tx('振替日', 'วันชดเชย') +
-          '</span><span><i style="background:var(--warn-bg)"></i>' + tx('一時帰国', 'กลับญี่ปุ่น') + '</span><span><i style="background:var(--pink-bg)"></i>' + tx('祝日・園休み', 'วันหยุด') + '</span></div>' : '') + '</div>' +
-        (state.muInfo && pick.makeUp.includes(state.muInfo) ? muPopHtml(rule, pick, state.muInfo, ro) : '');
-      else html += '<div class="card">' + (rule.kind === 'month' || multi(kid, pick) ? monthNav(kid, pick) : '') + '<div class="cal-head"><b>' + monthLabel(d.month) + '</b><span class="counter"><strong>' + days.length + '</strong>' + (rule.kind === 'month' ? ' / ' + rule.max : '') + ' ' + tx('日', 'วัน') + '</span></div>' + grid(days, ro, allowed, pick) +
+          '</span><span><i style="background:var(--warn-bg)"></i>' + tx('一時帰国', 'กลับญี่ปุ่น') + '</span><span><i style="background:var(--pink-bg)"></i>' + tx('祝日・園休み', 'วันหยุด') + '</span></div></div>' : '';
+      if (fixed) html += '</div>';
+      const muPop = fixed && state.muInfo && pick.makeUp.includes(state.muInfo) ? muPopHtml(rule, pick, state.muInfo, ro) : '';
+      if (!fixed) html += '<div class="card">' + (rule.kind === 'month' || multi(kid, pick) ? monthNav(kid, pick) : '') + '<div class="cal-head"><b>' + monthLabel(d.month) + '</b><span class="counter"><strong>' + days.length + '</strong>' + (rule.kind === 'month' ? ' / ' + rule.max : '') + ' ' + tx('日', 'วัน') + '</span></div>' + grid(days, ro, allowed, pick) +
         '<div class="msg" id="msg" role="status" aria-live="polite"></div><div class="legend"><span><i style="background:var(--blue)"></i>' + tx('登園する日', 'วันมาเรียน') +
         '</span><span><i style="background:var(--pink-bg)"></i>' + tx('祝日・園休み', 'วันหยุด') + '</span><span><i style="background:var(--warn-bg)"></i>' + tx('一時帰国', 'กลับญี่ปุ่น') + '</span><span><i style="background:#eef1f4"></i>' + tx('土日', 'เสาร์-อาทิตย์') + '</span></div></div>';
       if (rule.kind === 'weekdays') html += '<p class="note">' + tx('コース以外の曜日に登園したいときは、園にご相談ください。', 'ถ้าอยากมาวันอื่นนอกคอร์ส กรุณาปรึกษาโรงเรียน') + '</p>';
@@ -415,11 +417,11 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
         '<div class="away-row"><label class="field">' + tx('から', 'ตั้งแต่') + '<input type="date" id="aFrom" value="' + esc(pick.awayFrom) + '"' + (ro ? ' disabled' : '') + '></label><span>〜</span>' +
         '<label class="field">' + tx('まで', 'ถึง') + '<input type="date" id="aTo" value="' + esc(pick.awayTo) + '"' + (ro ? ' disabled' : '') + '></label></div>' +
         (pick.awayFrom || pick.awayTo ? (ro ? '' : '<button type="button" class="ghost small" id="aClear">' + tx('一時帰国なし', 'ไม่กลับญี่ปุ่น') + '</button>') : '') +
-        (makeUps(rule, pick) ? '<p class="note makeup">' + tx('一時帰国でお休みになる登園日：' + makeUps(rule, pick) + '日。振替日：' + pick.makeUp.length + ' / ' + makeUps(rule, pick) + '日（上のカレンダーで選べます）', 'วันเรียนที่หยุดเพราะกลับญี่ปุ่น: ' + makeUps(rule, pick) + ' วัน เลือกวันชดเชยแล้ว ' + pick.makeUp.length + ' / ' + makeUps(rule, pick) + ' วัน (เลือกได้ในปฏิทินด้านบน)') + '</p>' : '') +
+        (makeUps(rule, pick) ? '<p class="note makeup">' + tx('一時帰国でお休みになる登園日：' + makeUps(rule, pick) + '日。振替日：' + pick.makeUp.length + ' / ' + makeUps(rule, pick) + '日（下のカレンダーで選べます）', 'วันเรียนที่หยุดเพราะกลับญี่ปุ่น: ' + makeUps(rule, pick) + ' วัน เลือกวันชดเชยแล้ว ' + pick.makeUp.length + ' / ' + makeUps(rule, pick) + ' วัน (เลือกได้ในปฏิทินด้านล่าง)') + '</p>' : '') +
         (awayOk(pick) && rule.kind === 'month' ? '<p class="note makeup">' + tx('月' + rule.max + '日のコースは、一時帰国の日を除いて好きな日を' + rule.max + '日まで選べます（振替はありません）。', 'คอร์ส ' + rule.max + ' วัน/เดือน เลือกวันไหนก็ได้นอกช่วงกลับญี่ปุ่น สูงสุด ' + rule.max + ' วัน (ไม่มีวันชดเชย)') + '</p>' : '') +
         (awayOk(pick) && rule.kind === 'all' ? '<p class="note makeup">' + tx('毎日コースは振替がありません。', 'คอร์สทุกวันไม่มีวันชดเชย') + '</p>' : '') +
         (awayBad(pick) ? '<div class="msg">' + tx('一時帰国は、はじめと終わりの日を両方入れてください。', 'ใส่ทั้งวันเริ่มและวันสิ้นสุด') + '</div>' : '') +
-        '<label class="field">' + tx('連絡事項（食物アレルギー・一時帰国など）', 'หมายเหตุ (แพ้อาหาร กลับญี่ปุ่น ฯลฯ)') + '<textarea id="cNote" rows="3" maxlength="200"' + (ro ? ' disabled' : '') + '>' + esc(pick.note) + '</textarea></label></div>';
+        '<label class="field">' + tx('連絡事項（食物アレルギー・一時帰国など）', 'หมายเหตุ (แพ้อาหาร กลับญี่ปุ่น ฯลฯ)') + '<textarea id="cNote" rows="3" maxlength="200"' + (ro ? ' disabled' : '') + '>' + esc(pick.note) + '</textarea></label></div>' + muCard + muPop;
       if (!fixed) html += '<div class="card"><h2>' + tx('選んだ日', 'วันที่เลือก') + (bus ? tx('とバス', ' และรถบัส') : '') + '</h2><ul class="list">' + (days.length ? days.map(x =>
         '<li><span>' + dateLabel(x) + '</span>' + (bus ? '<label class="sw"><input type="checkbox" data-bus="' + x + '"' + (pick.noBus.includes(x) ? '' : ' checked') + (ro ? ' disabled' : '') + '>' + tx('バス', 'รถ') + '</label>' : '') + '</li>').join('')
         : '<li class="empty">' + (awayOk(pick) ? tx('登園日なし（一時帰国）', 'ไม่มีวันมาเรียน (กลับญี่ปุ่น)') : tx('カレンダーの日付をタップしてください', 'แตะวันที่ในปฏิทิน')) + '</li>') + '</ul></div>';
