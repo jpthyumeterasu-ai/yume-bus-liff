@@ -7,7 +7,7 @@
 <title>ユメカレンダー</title>
 <!-- ユメカレンダー: parents choose next month's attendance days (opened as https://liff.line.me/<LIFF_ID>/calendar.html).
      Same LINE login and Apps Script backend as the bus form (actions init_calendar / save_calendar).
-     Course rules follow 入園のしおり (毎日 / 週3 月水金 / 週2 火木・水金 / 月10日, deadline the 20th): to be confirmed by the school. -->
+     Course rules follow 入園のしおり (毎日 / 週3 月水金 / 週2 火木・水金 / 月10日, deadline the 15th): to be confirmed by the school. -->
 <link rel="preconnect" href="https://static.line-scdn.net">
 <link rel="preconnect" href="https://script.google.com">
 <style>
@@ -183,6 +183,9 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   function render() {
     const d = state.data, app = $('app');
     app.hidden = false; $('loading').hidden = true;
+    const refs = d.pendingCodes || [];
+    const waiting = refs.length ? '<div class="card" role="status"><b>' + tx('園の承認待ち', 'รอโรงเรียนอนุมัติ') +
+      '</b><p style="overflow-wrap:anywhere">' + tx('受付番号 ', 'เลขอ้างอิง ') + refs.map(esc).join('<br>') + '</p></div>' : '';
     if (state.view === 'register' || state.view === 'registered') { app.innerHTML = registerHtml(); return; }
     if (!d.children.length) {
       if (!Array.isArray(d.enrollmentOptions)) { // an older server: registration is still in the bus form
@@ -190,11 +193,11 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
           tx('先にバス変更フォームから「お子さまを追加」で登録してください。園で確認後に使えます。', 'กรุณาลงทะเบียนเด็กจากฟอร์มรถบัสก่อน ใช้ได้หลังโรงเรียนยืนยัน') + '</p></div>';
         return;
       }
-      if (d.pendingRegister) { app.innerHTML = pendingHtml(); return; }
-      app.innerHTML = registerHtml(); return;
+      if (d.pendingRegister) { app.innerHTML = waiting + pendingHtml(); return; }
+      app.innerHTML = waiting + registerHtml(); return;
     }
     const kid = kidOf(), pick = state.pick[kid.id], plan = planOf(kid), choose = canChoose(kid), ro = closed();
-    let html = (state.flash ? '<div class="card flash" role="status">✓ ' + state.flash + '</div>' : '') + '<div class="card"><h2>' + tx('お子さま', 'เด็ก') + '</h2><div class="kids">' + d.children.map(c => {
+    let html = waiting + (state.flash ? '<div class="card flash" role="status">✓ ' + state.flash + '</div>' : '') + '<div class="card"><h2>' + tx('お子さま', 'เด็ก') + '</h2><div class="kids">' + d.children.map(c => {
       const pill = !c.plan ? '' : (c.savedAt ? '<span class="pill sent">' + tx('送信済み', 'ส่งแล้ว') + '</span>' : '') +
         (c.paid ? '<span class="pill paid">' + tx('入金済み', 'จ่ายแล้ว') + '</span>' : '<span class="pill unpaid">' + tx('未入金', 'ยังไม่จ่าย') + '</span>');
       return '<button type="button" class="kid" data-kid="' + esc(c.id) + '" aria-pressed="' + (c.id === kid.id) + '"><b>' + esc(c.name) + '</b><small>' + esc([c.branch, c.cls].filter(Boolean).join(' ')) + '</small>' + pill + '</button>';
@@ -215,7 +218,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
           ticks(tx('課外（習い事）', 'กิจกรรมเสริมหลังเลิกเรียน'), 'extra', d.extras, pick.extras, false) + (Array.isArray(d.extras) && d.extras.length ? '</fieldset>' : '') +
           ticks(tx('特別活動', 'กิจกรรมพิเศษ'), 'special', d.specials, pick.specials, false) + (Array.isArray(d.specials) && d.specials.length ? (pick.specials.includes('other') ?
             '<label class="field">' + tx('その他の内容', 'รายละเอียด (อื่น ๆ)') + '<input type="text" id="cSpecialNote" maxlength="100" value="' + esc(pick.specialNote) + '"></label>' : '') + '</fieldset>' : '') : '') +
-        '<p class="note">' + tx('金額は園からの請求書でお知らせします。入金後にコースを変えたいときは、園にご連絡ください。', 'แจ้งยอดเงินในใบแจ้งหนี้จากโรงเรียน ถ้าจะเปลี่ยนคอร์สหลังจ่ายเงินแล้ว กรุณาติดต่อโรงเรียน') + '</p>' + deadline + '</div>';
+        '<p class="note">' + tx('プレスクールのお支払いは前月20日までです。金額は園からの請求書でお知らせします。入金後にコースを変えたいときは、園にご連絡ください。', 'Preschool ชำระภายในวันที่ 20 ของเดือนก่อนเรียน ตามยอดในใบแจ้งหนี้จากโรงเรียน ถ้าจะเปลี่ยนคอร์สหลังจ่ายเงินแล้ว กรุณาติดต่อโรงเรียน') + '</p>' + deadline + '</div>';
     } else if (plan) {
       html += '<div class="card"><h2>' + tx('プラン', 'แผน') + '</h2><dl class="plan">' + (pick.period ? '<dt>' + tx('期間', 'ระยะเวลา') + '</dt><dd>' + periodText(pick.period) + '</dd>' : '') +
         '<dt>' + tx('プラン', 'แผน') + '</dt><dd>' + tx(esc(plan.ja), esc(plan.th)) + '</dd>' +
@@ -290,11 +293,11 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
         '<label class="field">' + tx('クラス', 'ห้อง') + '<select data-r="cls" data-i="' + i + '"' + (b ? '' : ' disabled') + '><option value="">' + esc(b ? (lang() === 'th' ? 'เลือกห้อง' : 'クラスを選択') : (lang() === 'th' ? 'เลือกสาขาก่อน' : '先に園舎を選択')) + '</option>' +
         (b ? b.classes.map(c => opt(c, c, k.cls)).join('') : '') + '</select></label>';
     };
-    // 登録コード (LinkCode.gs): the code from the school links at once. Without one, the request below waits for the school.
+    // 登録コード (LinkCode.gs): the code from the school requires approval. Without one, the request below waits for the school.
     let html = '<div class="card"><h2>' + tx('登録コードをお持ちの方', 'มีรหัสลงทะเบียน') + '</h2><p class="note" style="margin-top:0">' +
-      tx('園からお渡しした登録コード（8文字）を入力してください。すぐに使えます。', 'กรอกรหัสลงทะเบียน 8 ตัวที่ได้จากโรงเรียน ใช้งานได้ทันที') + '</p>' +
+      tx('園からお渡しした登録コード（8文字）を入力してください。園の承認後にご利用いただけます。', 'กรอกรหัสลงทะเบียน 8 ตัวที่ได้จากโรงเรียน แล้วรอโรงเรียนอนุมัติ') + '</p>' +
       '<label class="field">' + tx('登録コード', 'รหัสลงทะเบียน') + '<input id="rCode" class="code-in" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCD-EFGH" value="' + esc(state.code) + '"></label>' +
-      '<div class="msg" id="codeMsg" role="status" aria-live="polite">' + state.codeMsg + '</div>' +
+      '<div class="msg" id="codeMsg" style="overflow-wrap:anywhere" role="status" aria-live="polite">' + state.codeMsg + '</div>' +
       '<button type="button" class="primary" data-act="code"' + (state.sending ? ' disabled' : '') + '>' + tx('登録する', 'ลงทะเบียน') + '</button></div>';
     html += '<div class="card"><h2>' + tx('コードがない方', 'ยังไม่มีรหัส') + '</h2><p class="note" style="margin-top:0">' +
       tx('お子さまの情報を送ってください。園の確認後に使えます（登録 → 園の確認 → コースと登園日を選ぶ → バスの変更）。', 'ส่งข้อมูลลูก ใช้ได้หลังโรงเรียนยืนยัน (ลงทะเบียน → โรงเรียนยืนยัน → เลือกคอร์สและวันมาเรียน → แจ้งเปลี่ยนรถ)') + '</p>';
@@ -342,9 +345,9 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       state.regMsg = tx(m[0], m[1]);
     } finally { state.sending = false; render(); }
   }
-  const CODE_ERR = { bad_code: ['コードが違います。もう一度確かめてください。', 'รหัสไม่ถูกต้อง กรุณาตรวจอีกครั้ง'],
-    code_locked: ['何度も間違えたため、しばらく使えません。15分後にお試しください。', 'กรอกผิดหลายครั้ง กรุณาลองใหม่ใน 15 นาที'],
-    code_full: ['このお子さまは、すでに2つのLINEと連携しています。園にご連絡ください。', 'เด็กคนนี้ผูกกับ LINE ครบ 2 บัญชีแล้ว กรุณาติดต่อโรงเรียน'] };
+  const CODE_ERR = { bad_code: ['コードが異なります。もう一度確かめてください。', 'รหัสไม่ถูกต้อง กรุณาตรวจอีกครั้ง'],
+    code_locked: ['5回間違えたため、しばらく使えません。15分後にお試しください。', 'กรอกผิด 5 ครั้ง กรุณาลองใหม่ใน 15 นาที'],
+    code_full: ['このお子さまは、すでに6つのLINEと連携しています。園にご連絡ください。', 'เด็กคนนี้ผูกกับ LINE ครบ 6 บัญชีแล้ว กรุณาติดต่อโรงเรียน'] };
   // Same letters as LinkCode.gs: case, spaces and hyphens do not matter; 0 O 1 I are not used.
   const codeNormal = v => { const c = String(v || '').toUpperCase().replace(/[\s\-]/g, ''); return /^[A-HJ-NP-Z2-9]{8}$/.test(c) ? c : ''; };
   async function sendCode() {
@@ -356,6 +359,11 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       await liffReady;
       const r = await call({ action: 'link_code', idToken: liff.getIDToken(), code });
       if (!r.ok) throw new Error(r.error);
+      if (r.pending) {
+        state.code = ''; state.sending = false;
+        state.codeMsg = tx('申請を受け付けました。園の承認後に再度開いてください。受付番号 ', 'ส่งคำขอแล้ว รอโรงเรียนอนุมัติแล้วเปิดอีกครั้ง เลขอ้างอิง ') + esc(r.ref);
+        render(); return;
+      }
       state.code = ''; state.view = ''; state.reg = null;
       state.flash = ''; state.done = r.child; if (r.child && r.child.id) state.kid = r.child.id;
       state.sending = false;
