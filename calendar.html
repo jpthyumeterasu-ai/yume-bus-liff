@@ -246,11 +246,27 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
           '<select data-mplan="' + m + '">' + list.map(p => opt(p.id, name(p), planIn(pick, m))).join('') + '</select>') + '</label>').join('') + '</fieldset>';
   }
   function render() {
+    renderMain();
+    if (state.sent) { $('app').innerHTML += sentPopHtml(); const b = $('sentClose'); if (b) b.focus(); }
+  }
+  // BIG 12/22: after a request is sent, a popup, then the page closes to wait for the school's LINE message.
+  function sentPopHtml() {
+    return '<div class="pop" role="dialog" aria-modal="true" aria-labelledby="sentTitle"><div class="panel"><div class="mark">✓</div>' +
+      '<h3 id="sentTitle">' + tx('申請を送信しました', 'ส่งคำขอแล้ว') + '</h3>' +
+      '<p class="note">' + tx('園が確認すると、LINEでお知らせします。このページは閉じてお待ちください。', 'เมื่อโรงเรียนตรวจแล้ว จะแจ้งทาง LINE ปิดหน้านี้แล้วรอได้เลย') + '</p>' +
+      '<button type="button" class="primary" id="sentClose" data-act="sentClose">' + tx('閉じる', 'ปิด') + '</button></div></div>';
+  }
+  function closePage() {
+    state.sent = false;
+    try { if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) { liff.closeWindow(); return; } } catch (_) { }
+    render();
+  }
+  function renderMain() {
     const d = state.data, app = $('app');
     app.hidden = false; $('loading').hidden = true;
     const refs = d.pendingCodes || [];
     const waiting = refs.length ? '<div class="card" role="status"><b>' + tx('園の承認待ち', 'รอโรงเรียนอนุมัติ') +
-      '</b><p style="overflow-wrap:anywhere">' + tx('受付番号 ', 'เลขอ้างอิง ') + refs.map(esc).join('<br>') + '</p></div>' : '';
+      '</b><p class="note">' + tx('園が確認すると、LINEでお知らせします。', 'เมื่อโรงเรียนตรวจแล้ว จะแจ้งทาง LINE') + '</p></div>' : '';
     if (state.view === 'register' || state.view === 'registered') { app.innerHTML = registerHtml(); return; }
     if (!d.children.length) {
       if (!Array.isArray(d.enrollmentOptions)) { // an older server: registration is still in the bus form
@@ -418,7 +434,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       const res = await call({ action: 'register_child', idToken: liff.getIDToken(), parentName: '', phone: state.data.children.length ? '' : r.phone.trim(),
         children: r.kids.map(k => ({ name: (k.sei.trim() + ' ' + k.mei.trim()).replace(/\s+/g, ' ').toUpperCase(), branch: k.branch, cls: k.cls })) });
       if (!res.ok) throw new Error(res.error);
-      state.view = 'registered'; state.reg = null; state.data.pendingRegister = (state.data.pendingRegister || 0) + 1;
+      state.view = ''; state.reg = null; state.sent = true; state.data.pendingRegister = (state.data.pendingRegister || 0) + 1;
     } catch (e) {
       const m = REG_ERR[String(e && e.message)] || ['送信できませんでした。もう一度お試しください。', 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง'];
       state.regMsg = tx(m[0], m[1]);
@@ -439,8 +455,8 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       const r = await call({ action: 'link_code', idToken: liff.getIDToken(), code });
       if (!r.ok) throw new Error(r.error);
       if (r.pending) {
-        state.code = ''; state.sending = false;
-        state.codeMsg = tx('申請を受け付けました。園の承認後に再度開いてください。受付番号 ', 'ส่งคำขอแล้ว รอโรงเรียนอนุมัติแล้วเปิดอีกครั้ง เลขอ้างอิง ') + esc(r.ref);
+        state.code = ''; state.sending = false; state.codeMsg = ''; state.sent = true;
+        if (r.ref) { const p = state.data.pendingCodes || (state.data.pendingCodes = []); if (!p.includes(r.ref)) p.push(r.ref); }
         render(); return;
       }
       state.code = ''; state.view = ''; state.reg = null;
@@ -455,6 +471,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   }
   function onRegAct(act, i) {
     if (act === 'code') { sendCode(); return; }
+    if (act === 'sentClose') { closePage(); return; }
     if (act === 'mPrev' || act === 'mNext') { goMonth(act === 'mNext' ? 1 : -1); return; }
     if (act === 'doneGo') { state.done = null; render(); try { window.scrollTo(0, 0); } catch (_) { } return; }
     if (act === 'reg') { state.view = 'register'; state.regMsg = ''; regState(); }
