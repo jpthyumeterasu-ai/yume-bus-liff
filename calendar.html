@@ -68,6 +68,13 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
 .reg-kid{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.reg-kid>b{font-size:14px}.reg-kid .link{float:right;border:0;background:none;color:var(--red);font-size:13px;text-decoration:underline;padding:0}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.primary+.ghost{margin-top:8px}.code-in{font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:20px!important;letter-spacing:.14em;text-transform:uppercase}.flash{background:var(--ok-bg);border-color:var(--ok-bg);color:var(--ok);font-weight:700;font-size:14px}
 .pop{position:fixed;inset:0;z-index:20;background:rgba(30,40,50,.5);display:grid;place-items:center;padding:20px}.pop .panel{width:100%;max-width:360px;background:#fff;border-radius:22px;padding:26px 20px 20px;text-align:center}.pop .mark{width:72px;height:72px;margin:0 auto 12px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font-size:36px;font-weight:900}.pop h3{margin:0 0 12px;font-size:19px}.pop .who{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px}.pop .who b{display:block;font-size:17px}.pop .who small{color:var(--muted)}.pop .primary{margin-top:14px}
 .btn-link{display:block;text-align:center;padding:14px;border-radius:999px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none;margin-top:8px}
+:root{--mu:#2f8f6b}
+.day.mu{background:var(--mu);border-color:var(--mu);color:#fff}.day.mu small{color:#e3f4ec}
+.day.nc.can{cursor:pointer;color:var(--ink);background:#fff;border-style:dashed}.day.nc.can small{color:var(--muted)}
+.mu-head{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 4px;padding-top:12px;border-top:1px dashed var(--line)}
+.mark.mu-mark{background:var(--mu);color:#fff}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.dchip{display:inline-flex;flex-direction:column;align-items:center;padding:4px 9px;border-radius:10px;background:var(--blue-bg);color:var(--ink);font-size:13px;font-weight:700;line-height:1.25}
+.dchip small{font-size:10px;font-weight:400;color:var(--muted)}.dchip.mu{background:var(--mu);color:#fff}.dchip.mu small{color:#e3f4ec}.dchip.nb{background:#eef1f4}
 </style>
 </head>
 <body>
@@ -94,7 +101,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   const tx = (ja, th) => '<x-ja>' + ja + '</x-ja><x-th>' + th + '</x-th>';
   const WD_JA = ['日', '月', '火', '水', '木', '金', '土'], WD_TH = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
   const TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  const state = { late: {}, data: null, kid: '', pick: {}, sending: false, view: '', reg: null, regMsg: '', code: '', codeMsg: '', flash: '', done: null };
+  const state = { muInfo: '', late: {}, data: null, kid: '', pick: {}, sending: false, view: '', reg: null, regMsg: '', code: '', codeMsg: '', flash: '', done: null };
   let liffReady = null;
 
   // Pure helpers (tested in tests/calendar-ui.test.cjs).
@@ -182,6 +189,15 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   const cardFee = total => Math.round(total * (typeof state.data.cardFee === 'number' ? state.data.cardFee : 0.05));
   // 振替 (school 12/22): only 週3・週2 (fixed weekdays). For now the page only says how many course days 一時帰国 takes off.
   const makeUps = (rule, pick) => rule.kind === 'weekdays' && awayOk(pick) ? courseDays(rule, state.data.schoolDays).filter(x => inAway(pick, x)).length : 0;
+  // 振替 (BIG 12/22): the course days 一時帰国 takes off, and the make-up day chosen for each, in date order.
+  const missedDays = (rule, pick) => rule.kind === 'weekdays' && awayOk(pick) ? courseDays(rule, state.data.schoolDays).filter(x => inAway(pick, x)) : [];
+  function cleanMakeUp(rule, pick) { // only school days outside the course and outside 一時帰国, never more than the days missed
+    const course = new Set(courseDays(rule, state.data.schoolDays)), school = new Set(state.data.schoolDays);
+    pick.makeUp = (pick.makeUp || []).filter(x => school.has(x) && !course.has(x) && !inAway(pick, x)).sort().slice(0, makeUps(rule, pick));
+    return pick.makeUp;
+  }
+  const makeUpFor = (rule, pick, d) => { const i = (pick.makeUp || []).indexOf(d), m = missedDays(rule, pick); return i >= 0 ? m[i] || '' : ''; };
+  const shortDay = d => { const p = d.split('-').map(Number), wd = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay(); return tx(p[1] + '/' + p[2] + '（' + WD_JA[wd] + '）', WD_TH[wd] + ' ' + p[2]); };
   // Unsent changes on this page: moving to another month would drop them.
   const unsent = (kid, pick) => !kid.savedAt || pick.days.join() !== kid.days.join() || pick.noBus.join() !== kid.noBus.join();
   function monthNav(kid, pick) {
@@ -329,11 +345,17 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       const rule = ruleOf(plan), allowed = courseDays(rule, d.schoolDays), fixed = fixedCourse(rule);
       // A fixed course (毎日 / 曜日固定): the days are the course's, so no calendar (BIG 12/22: it only confused parents).
       // Only a free course (月10日) picks days. 一時帰国 still takes days off.
-      if (fixed) { pick.days = startDays(rule, pick); pick.noBus = []; }
+      if (fixed) { pick.days = startDays(rule, pick).concat(rule.kind === 'weekdays' ? cleanMakeUp(rule, pick) : []).sort(); pick.noBus = []; }
       const days = pick.days, bus = pick.busMode !== 'none';
       // ◀ ▶ also here: a later month of the period can be another course (BIG 12/22), e.g. 月10日 with days to pick.
       if (fixed) html += '<div class="card">' + monthNav(kid, pick) + '<div class="cal-head"><b>' + monthLabel(d.month) + '</b><span class="counter"><strong>' + days.length + '</strong> ' + tx('日', 'วัน') + '</span></div>' +
-        '<p class="note" style="margin-top:0">' + tx('登園日はコースで決まっています（' + courseText(rule) + '）。カレンダーで選ぶ必要はありません。', 'วันมาเรียนเป็นไปตามคอร์ส (' + courseText(rule) + ') ไม่ต้องเลือกในปฏิทิน') + '</p></div>';
+        '<p class="note" style="margin-top:0">' + tx('登園日はコースで決まっています（' + courseText(rule) + '）。カレンダーで選ぶ必要はありません。', 'วันมาเรียนเป็นไปตามคอร์ส (' + courseText(rule) + ') ไม่ต้องเลือกในปฏิทิน') + '</p>' +
+        (makeUps(rule, pick) ? '<div class="mu-head"><b>' + tx('振替日を選ぶ', 'เลือกวันเรียนชดเชย') + '</b><span class="counter"><strong>' + pick.makeUp.length + '</strong> / ' + makeUps(rule, pick) + '</span></div>' +
+          '<p class="note" style="margin-top:0">' + tx('一時帰国でお休みになる登園日の代わりに、コース外の日を選べます。選んだ日をタップすると内容が見られます。', 'เลือกวันนอกคอร์สมาเรียนแทนวันที่หยุดเพราะกลับญี่ปุ่นได้ แตะวันที่เลือกแล้วเพื่อดูรายละเอียด') + '</p>' +
+          grid(days, ro, courseDays(rule, d.schoolDays), pick, true) + '<div class="msg" id="msg" role="status" aria-live="polite"></div>' +
+          '<div class="legend"><span><i style="background:var(--blue)"></i>' + tx('コースの登園日', 'วันเรียนตามคอร์ส') + '</span><span><i style="background:var(--mu)"></i>' + tx('振替日', 'วันชดเชย') +
+          '</span><span><i style="background:var(--warn-bg)"></i>' + tx('一時帰国', 'กลับญี่ปุ่น') + '</span><span><i style="background:var(--pink-bg)"></i>' + tx('祝日・園休み', 'วันหยุด') + '</span></div>' : '') + '</div>' +
+        (state.muInfo && pick.makeUp.includes(state.muInfo) ? muPopHtml(rule, pick, state.muInfo, ro) : '');
       else html += '<div class="card">' + (rule.kind === 'month' ? monthNav(kid, pick) : '') + '<div class="cal-head"><b>' + monthLabel(d.month) + '</b><span class="counter"><strong>' + days.length + '</strong>' + (rule.kind === 'month' ? ' / ' + rule.max : '') + ' ' + tx('日', 'วัน') + '</span></div>' + grid(days, ro, allowed, pick) +
         '<div class="msg" id="msg" role="status" aria-live="polite"></div><div class="legend"><span><i style="background:var(--blue)"></i>' + tx('登園する日', 'วันมาเรียน') +
         '</span><span><i style="background:var(--pink-bg)"></i>' + tx('祝日・園休み', 'วันหยุด') + '</span><span><i style="background:var(--warn-bg)"></i>' + tx('一時帰国', 'กลับญี่ปุ่น') + '</span><span><i style="background:#eef1f4"></i>' + tx('土日', 'เสาร์-อาทิตย์') + '</span></div></div>';
@@ -344,7 +366,9 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
         '<div class="away-row"><label class="field">' + tx('から', 'ตั้งแต่') + '<input type="date" id="aFrom" value="' + esc(pick.awayFrom) + '"' + (ro ? ' disabled' : '') + '></label><span>〜</span>' +
         '<label class="field">' + tx('まで', 'ถึง') + '<input type="date" id="aTo" value="' + esc(pick.awayTo) + '"' + (ro ? ' disabled' : '') + '></label></div>' +
         (pick.awayFrom || pick.awayTo ? (ro ? '' : '<button type="button" class="ghost small" id="aClear">' + tx('一時帰国なし', 'ไม่กลับญี่ปุ่น') + '</button>') : '') +
-        (makeUps(rule, pick) ? '<p class="note makeup">' + tx('一時帰国でお休みになる登園日：' + makeUps(rule, pick) + '日。振替できる残り回数：' + makeUps(rule, pick) + '回（振替日は園にご相談ください）', 'วันเรียนที่หยุดเพราะกลับญี่ปุ่น: ' + makeUps(rule, pick) + ' วัน ชดเชยได้อีก ' + makeUps(rule, pick) + ' ครั้ง (วันชดเชยปรึกษาโรงเรียน)') + '</p>' : '') +
+        (makeUps(rule, pick) ? '<p class="note makeup">' + tx('一時帰国でお休みになる登園日：' + makeUps(rule, pick) + '日。振替日：' + pick.makeUp.length + ' / ' + makeUps(rule, pick) + '日（上のカレンダーで選べます）', 'วันเรียนที่หยุดเพราะกลับญี่ปุ่น: ' + makeUps(rule, pick) + ' วัน เลือกวันชดเชยแล้ว ' + pick.makeUp.length + ' / ' + makeUps(rule, pick) + ' วัน (เลือกได้ในปฏิทินด้านบน)') + '</p>' : '') +
+        (awayOk(pick) && rule.kind === 'month' ? '<p class="note makeup">' + tx('月' + rule.max + '日のコースは、一時帰国の日を除いて好きな日を' + rule.max + '日まで選べます（振替はありません）。', 'คอร์ส ' + rule.max + ' วัน/เดือน เลือกวันไหนก็ได้นอกช่วงกลับญี่ปุ่น สูงสุด ' + rule.max + ' วัน (ไม่มีวันชดเชย)') + '</p>' : '') +
+        (awayOk(pick) && rule.kind === 'all' ? '<p class="note makeup">' + tx('毎日コースは振替がありません。', 'คอร์สทุกวันไม่มีวันชดเชย') + '</p>' : '') +
         (awayBad(pick) ? '<div class="msg">' + tx('一時帰国は、はじめと終わりの日を両方入れてください。', 'ใส่ทั้งวันเริ่มและวันสิ้นสุด') + '</div>' : '') +
         '<label class="field">' + tx('連絡事項（食物アレルギー・一時帰国など）', 'หมายเหตุ (แพ้อาหาร กลับญี่ปุ่น ฯลฯ)') + '<textarea id="cNote" rows="3" maxlength="200"' + (ro ? ' disabled' : '') + '>' + esc(pick.note) + '</textarea></label></div>';
       if (!fixed) html += '<div class="card"><h2>' + tx('選んだ日', 'วันที่เลือก') + (bus ? tx('とバス', ' และรถบัส') : '') + '</h2><ul class="list">' + (days.length ? days.map(x =>
@@ -489,12 +513,17 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   function onRegAct(act, i) {
     if (act === 'code') { sendCode(); return; }
     if (act === 'sentClose') { closePage(); return; }
+    if (act === 'muClose' || act === 'muDel') {
+      const pick = state.pick[state.kid];
+      if (act === 'muDel') pick.makeUp = pick.makeUp.filter(x => x !== state.muInfo);
+      state.muInfo = ''; render(); return;
+    }
     if (act === 'lateOn' || act === 'lateOff') {
       const kid = kidOf(), c = kid.changeReq, pick = state.pick[kid.id];
       state.late[kid.id] = act === 'lateOn';
       // Start from what was asked last time if a request is waiting, else from what is saved.
       const from = act === 'lateOn' && c ? c : kid;
-      pick.days = from.days.slice(); pick.noBus = from.noBus.slice(); pick.awayFrom = from.awayFrom || ''; pick.awayTo = from.awayTo || ''; pick.note = from.note || '';
+      pick.days = from.days.slice(); pick.noBus = from.noBus.slice(); pick.awayFrom = from.awayFrom || ''; pick.awayTo = from.awayTo || ''; pick.note = from.note || ''; pick.makeUp = (from.makeUp || []).slice();
       if (act === 'lateOff' && fixedCourse(ruleOf(planOf(kid))) && !kid.savedAt) pick.days = startDays(ruleOf(planOf(kid)), pick);
       render(); return;
     }
@@ -507,7 +536,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     else if (act === 'regSend') { sendRegister(); return; }
     render();
   }
-  function grid(days, readOnly, allowed, pick) {
+  function grid(days, readOnly, allowed, pick, mu) {
     const d = state.data, p = d.month.split('-').map(Number), first = new Date(Date.UTC(p[0], p[1] - 1, 1)).getUTCDay(), n = new Date(Date.UTC(p[0], p[1], 0)).getUTCDate();
     const school = new Set(d.schoolDays), course = new Set(allowed || d.schoolDays), hol = {}; (d.holidays || []).forEach(h => { hol[h.date] = h.note; });
     let g = '<div class="grid">' + WD_JA.map((w, i) => '<div class="dow' + (i === 0 || i === 6 ? ' we' : '') + '">' + tx(w, WD_TH[i]) + '</div>').join('');
@@ -517,10 +546,22 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       if (wd === 0 || wd === 6) g += '<button type="button" class="day off" disabled>' + day + '</button>';
       else if (!school.has(date)) g += '<button type="button" class="day hol" disabled>' + day + '<small>' + esc(hol[date] || '休') + '</small></button>';
       else if (pick && inAway(pick, date)) g += '<button type="button" class="day away" disabled>' + day + '<small>' + tx('帰国', 'กลับ') + '</small></button>';
+      else if (!course.has(date) && mu && (pick.makeUp || []).includes(date)) g += '<button type="button" class="day mu" data-mu="' + date + '" aria-pressed="true">' + day + '<small>' + tx('振替', 'ชดเชย') + '</small></button>';
+      else if (!course.has(date) && mu && !readOnly) g += '<button type="button" class="day nc can" data-mu="' + date + '" aria-pressed="false">' + day + '<small>' + tx('コース外', 'นอกคอร์ส') + '</small></button>';
       else if (!course.has(date)) g += '<button type="button" class="day nc" disabled>' + day + '<small>' + tx('コース外', 'นอกคอร์ส') + '</small></button>';
-      else { const on = days.includes(date); g += '<button type="button" class="day' + (on ? ' on' : '') + '" data-day="' + date + '" aria-pressed="' + on + '"' + (readOnly ? ' disabled' : '') + '>' + day + '</button>'; }
+      else { const on = days.includes(date); g += '<button type="button" class="day' + (on ? ' on' : '') + '" data-day="' + date + '" aria-pressed="' + on + '"' + (readOnly || mu ? ' disabled' : '') + '>' + day + '</button>'; }
     }
     return g + '</div>';
+  }
+  // A make-up day tapped: which missed day it replaces (BIG 12/22), and a button to take it off.
+  function muPopHtml(rule, pick, date, ro) {
+    const from = makeUpFor(rule, pick, date);
+    return '<div class="pop" role="dialog" aria-modal="true" aria-labelledby="muTitle"><div class="panel"><div class="mark mu-mark">振</div>' +
+      '<h3 id="muTitle">' + tx('振替日', 'วันเรียนชดเชย') + '</h3><div class="who"><b>' + dateLabel(date) + '</b>' +
+      (from ? '<small>' + tx('一時帰国でお休みの ' + dateLabel(from) + ' の代わり', 'แทนวัน ' + dateLabel(from) + ' ที่หยุดเพราะกลับญี่ปุ่น') + '</small>' : '') + '</div>' +
+      '<p class="note">' + tx('この日はコース外ですが、振替として登園します。', 'วันนี้อยู่นอกคอร์ส แต่มาเรียนเป็นวันชดเชย') + (pick.busMode !== 'none' ? tx('バスもいつもどおり使います。', ' ใช้รถบัสตามปกติ') : '') + '</p>' +
+      (ro ? '' : '<button type="button" class="ghost" data-act="muDel">' + tx('この振替を外す', 'เอาวันชดเชยนี้ออก') + '</button>') +
+      '<button type="button" class="primary" data-act="muClose">' + tx('閉じる', 'ปิด') + '</button></div></div>';
   }
   function say(ja, th) { const m = $('msg'); if (m) m.innerHTML = tx(ja, th); }
 
@@ -529,6 +570,13 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     if (act) { onRegAct(act.dataset.act, act.dataset.i); return; }
     const kidBtn = target.closest && target.closest('[data-kid]');
     if (kidBtn) { state.kid = kidBtn.dataset.kid; state.flash = ''; render(); return; }
+    const muBtn = target.closest && target.closest('[data-mu]');
+    if (muBtn && !muBtn.disabled) {
+      const kid = kidOf(), rule = ruleOf(planOf(kid)), pick = state.pick[kid.id], date = muBtn.dataset.mu;
+      if (pick.makeUp.includes(date)) { state.muInfo = date; render(); return; }
+      if (pick.makeUp.length >= makeUps(rule, pick)) { say('振替日はもう' + makeUps(rule, pick) + '日選んでいます。選んだ日をタップして外してから選んでください。', 'เลือกวันชดเชยครบ ' + makeUps(rule, pick) + ' วันแล้ว แตะวันที่เลือกเพื่อเอาออกก่อน'); return; }
+      pick.makeUp = pick.makeUp.concat(date).sort(); render(); return;
+    }
     const dayBtn = target.closest && target.closest('[data-day]');
     if (dayBtn && !dayBtn.disabled) {
       const kid = kidOf(), rule = ruleOf(planOf(kid)), pick = state.pick[kid.id], r = toggleDay(pick.days, dayBtn.dataset.day, rule);
@@ -606,10 +654,12 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       '</dd><dt>' + tx('バス', 'รถบัส') + '</dt><dd>' + busText(pick.busMode) + '</dd>' + extrasFacts(pick) : '') +
       (awayOk(pick) ? '<dt>' + tx('一時帰国', 'กลับญี่ปุ่น') + '</dt><dd>' + dateLabel(pick.awayFrom) + ' 〜 ' + dateLabel(pick.awayTo) + '</dd>' : '') +
       (pick.note.trim() ? '<dt>' + tx('連絡事項', 'หมายเหตุ') + '</dt><dd style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(pick.note.trim()) + '</dd>' : '') + '</dl>';
-    $('cfPanel').innerHTML = '<h3 id="cfTitle">' + (state.late[kid.id] ? tx('この内容で変更を申請しますか？', 'ส่งคำขอเปลี่ยนตามนี้ใช่ไหม') : tx('この内容で送信しますか？', 'ส่งตามนี้ใช่ไหม')) + '</h3><p><b>' + esc(kid.name) + '</b> · ' + monthLabel(state.data.month) + ' · ' + pick.days.length + tx('日', ' วัน') + '</p>' + facts + '<ul class="list">' +
-      (fixed ? '<li><span>' + tx('コースの曜日（', 'ตามคอร์ส (') + courseText(ruleOf(plan)) + tx('）', ')') + '</span></li>' :
-        pick.days.map(x => '<li><span>' + dateLabel(x) + '</span>' + (bus ? '<span>' + (pick.noBus.includes(x) ? tx('バスなし', 'ไม่ใช้รถ') : tx('バス', 'ใช้รถ')) + '</span>' : '') + '</li>').join('')) +
-      '</ul>' + (canChoose(kid) ? '<div id="cfPay">' + payHtml(pick) + '</div>' : '') + '<div class="msg" id="cfMsg" role="status" aria-live="polite"></div><button type="button" class="primary" id="send"' + (canChoose(kid) && !payReady(pick) ? ' disabled' : '') + '>' + tx('送信する', 'ส่ง') + '</button><button type="button" class="ghost" id="back">' + tx('戻って直す', 'กลับไปแก้') + '</button>';
+    $('cfPanel').innerHTML = '<h3 id="cfTitle">' + (state.late[kid.id] ? tx('この内容で変更を申請しますか？', 'ส่งคำขอเปลี่ยนตามนี้ใช่ไหม') : tx('この内容で送信しますか？', 'ส่งตามนี้ใช่ไหม')) + '</h3><p><b>' + esc(kid.name) + '</b> · ' + monthLabel(state.data.month) + ' · ' + pick.days.length + tx('日', ' วัน') + '</p>' + facts +
+      // BIG 12/22: the days as small chips, not one row each, to leave room for the rest.
+      (fixed ? '<p class="note">' + tx('コースの曜日（', 'ตามคอร์ส (') + courseText(ruleOf(plan)) + tx('）', ')') + '</p>' : '') +
+      '<div class="dchips">' + pick.days.map(x => { const m = (pick.makeUp || []).includes(x), nb = bus && pick.noBus.includes(x);
+        return '<span class="dchip' + (m ? ' mu' : '') + (nb ? ' nb' : '') + '">' + shortDay(x) + (m ? '<small>' + tx('振替', 'ชดเชย') + '</small>' : '') + (nb ? '<small>' + tx('バスなし', 'ไม่ใช้รถ') + '</small>' : '') + '</span>'; }).join('') + '</div>' +
+      (bus && !fixed ? '<p class="note" style="margin-top:4px">' + tx('「バスなし」以外の日はバスを使います。', 'วันที่ไม่มีป้าย「ไม่ใช้รถ」ใช้รถบัส') + '</p>' : '') + (canChoose(kid) ? '<div id="cfPay">' + payHtml(pick) + '</div>' : '') + '<div class="msg" id="cfMsg" role="status" aria-live="polite"></div><button type="button" class="primary" id="send"' + (canChoose(kid) && !payReady(pick) ? ' disabled' : '') + '>' + tx('送信する', 'ส่ง') + '</button><button type="button" class="ghost" id="back">' + tx('戻って直す', 'กลับไปแก้') + '</button>';
     $('confirm').hidden = false; $('send').focus && $('send').focus();
   }
   const ERR = { not_paid: ['お支払いが確認できていません。', 'ยังไม่พบการชำระเงิน'], no_plan: ['プランがまだ登録されていません。園にお問い合わせください。', 'ยังไม่มีแผน กรุณาติดต่อโรงเรียน'], too_many_days: ['選べる日数を超えています。', 'จำนวนวันเกินคอร์ส'], unknown_plan: ['コースの設定に問題があります。園にご連絡ください。', 'ตั้งค่าคอร์สไม่ถูกต้อง กรุณาติดต่อโรงเรียน'],
@@ -618,6 +668,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     invalid_course: ['期間・コース・バスを選んでください。', 'กรุณาเลือกระยะเวลา คอร์ส และรถบัส'], plan_locked: ['入金済みのため、コースは変えられません。園にご連絡ください。', 'จ่ายเงินแล้ว เปลี่ยนคอร์สไม่ได้ กรุณาติดต่อโรงเรียน'],
     in_period: ['この月のコースは前の月からの期間で決まっています。変更は園にご連絡ください。', 'คอร์สเดือนนี้เป็นไปตามช่วงที่เริ่มเดือนก่อน ถ้าจะเปลี่ยนกรุณาติดต่อโรงเรียน'],
     kinder_by_school: ['幼稚部のコースは園が登録します。', 'คอร์สอนุบาลโรงเรียนเป็นผู้ลงทะเบียน'], invalid_pay: ['お支払い方法を選んでください。', 'กรุณาเลือกวิธีชำระเงิน'],
+    invalid_makeup: ['振替日を選び直してください。', 'กรุณาเลือกวันชดเชยใหม่'],
     invalid_away: ['一時帰国の日付を確かめてください。', 'กรุณาตรวจวันที่กลับญี่ปุ่น'], note_too_long: ['連絡事項は200字、特別活動「その他」は100字までです。', 'หมายเหตุได้ไม่เกิน 200 ตัว และกิจกรรมพิเศษ (อื่น ๆ) ไม่เกิน 100 ตัว'] };
   async function send() {
     if (state.sending) return;
@@ -630,18 +681,19 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       if (canChoose(kid) && periodLen(pick.period) > 1) { course.monthPlans = {}; periodMonths(state.data.month, pick.period).slice(1).forEach(m => { course.monthPlans[m] = planIn(pick, m); }); }
       if (canChoose(kid) && Array.isArray(state.data.courses) && payReady(pick)) course.pay = pick.pay.when === 'later' ? { when: 'later' } : Object.assign({}, pick.pay);
       const r = await call(Object.assign({ action: 'save_calendar', idToken: liff.getIDToken(), month: state.data.month, studentId: kid.id, days: pick.days, noBus: pick.noBus,
-        awayFrom: awayOk(pick) ? pick.awayFrom : '', awayTo: awayOk(pick) ? pick.awayTo : '', note: pick.note.trim() }, course, state.late[kid.id] ? { changeRequest: true } : {}));
+        awayFrom: awayOk(pick) ? pick.awayFrom : '', awayTo: awayOk(pick) ? pick.awayTo : '', note: pick.note.trim() }, course,
+        (pick.makeUp || []).some(x => pick.days.includes(x)) ? { makeUp: pick.makeUp.filter(x => pick.days.includes(x)) } : {}, state.late[kid.id] ? { changeRequest: true } : {}));
       if (!r.ok) throw new Error(r.error);
       if (r.requested) { // after the deadline: a request; what is saved stays until the school approves
-        kid.changeReq = { days: r.days.slice(), noBus: r.noBus.slice(), awayFrom: r.awayFrom || '', awayTo: r.awayTo || '', note: r.note || '', at: r.requestedAt || '' };
+        kid.changeReq = { makeUp: (r.makeUp || []).slice(), days: r.days.slice(), noBus: r.noBus.slice(), awayFrom: r.awayFrom || '', awayTo: r.awayTo || '', note: r.note || '', at: r.requestedAt || '' };
         state.late[kid.id] = false;
-        pick.days = kid.days.slice(); pick.noBus = kid.noBus.slice(); pick.awayFrom = kid.awayFrom || ''; pick.awayTo = kid.awayTo || ''; pick.note = kid.note || '';
+        pick.days = kid.days.slice(); pick.noBus = kid.noBus.slice(); pick.makeUp = (kid.makeUp || []).slice(); pick.awayFrom = kid.awayFrom || ''; pick.awayTo = kid.awayTo || ''; pick.note = kid.note || '';
         if (fixedCourse(ruleOf(planOf(kid))) && !kid.savedAt) pick.days = startDays(ruleOf(planOf(kid)), pick);
         $('cfPanel').innerHTML = '<div class="done"><div class="mark">✓</div><b>' + tx('変更を申請しました', 'ส่งคำขอเปลี่ยนแล้ว') + '</b><p class="note">' + tx('園が確認すると、LINEでお知らせします。', 'เมื่อโรงเรียนตรวจแล้ว จะแจ้งทาง LINE') +
           '</p><button type="button" class="ghost" id="back">' + tx('閉じる', 'ปิด') + '</button></div>';
         return;
       }
-      kid.days = r.days.slice(); kid.noBus = r.noBus.slice(); kid.savedAt = r.savedAt; if (r.periodFrom && periodLen(r.period || pick.period) > 1) kid.periodFrom = r.periodFrom;
+      kid.days = r.days.slice(); kid.noBus = r.noBus.slice(); kid.savedAt = r.savedAt; if (Array.isArray(r.makeUp)) kid.makeUp = r.makeUp.slice(); if (r.periodFrom && periodLen(r.period || pick.period) > 1) kid.periodFrom = r.periodFrom;
       if (canChoose(kid) && r.planId) { kid.plan = planOf(kid); kid.busMode = r.busMode; kid.period = r.period; kid.bus = r.busMode !== 'none';
         if (Array.isArray(r.extras)) { kid.extras = r.extras.slice(); kid.specials = r.specials.slice(); kid.specialNote = r.specialNote || ''; kid.extraBus16 = !!r.extraBus16; }
         if (r.monthPlans) kid.monthPlans = Object.assign({}, r.monthPlans); if (r.pay) kid.pay = Object.assign({}, r.pay); }
@@ -666,7 +718,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       const pick = state.pick[c.id] = { days: [], noBus: c.noBus.slice(), planId: c.plan ? c.plan.id : '', busMode: c.busMode || (c.bus ? 'round' : 'none'),
         period: c.period || '', awayFrom: c.awayFrom || '', awayTo: c.awayTo || '', note: c.note || '',
         extras: (c.extras || []).slice(), specials: (c.specials || []).slice(), specialNote: c.specialNote || '', extraBus16: !!c.extraBus16,
-        monthPlans: Object.assign({}, c.monthPlans || {}), pay: c.pay ? Object.assign({}, c.pay) : { when: '', payer: '', method: '' } };
+        makeUp: (c.makeUp || []).slice(), monthPlans: Object.assign({}, c.monthPlans || {}), pay: c.pay ? Object.assign({}, c.pay) : { when: '', payer: '', method: '' } };
       pick.days = fresh ? startDays(rule, pick) : c.days.slice();
       if (c.plan && (!pick.period || (pick.period === 'term' && canChoose(c)))) pick.period = defaultPeriod(c.plan);
     });
