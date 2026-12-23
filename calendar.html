@@ -76,7 +76,8 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
 .mtabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px;padding-bottom:2px}.mtab{flex:0 0 auto;width:auto;min-width:64px;margin:0;padding:6px 10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;line-height:1.2}.mtab small{font-size:11px;color:var(--muted)}.mtab.on{border-color:var(--blue);background:var(--blue);color:#fff}.mtab.on small{color:#e6eef5}.mtab.empty:not(.on) small{color:var(--pink,#d6336c)}
 .cf-month{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.cf-mh{display:flex;justify-content:space-between;gap:8px;font-size:14px}.cf-mh span{color:var(--muted)}.cf-month.empty .cf-mh span{color:var(--pink,#d6336c);font-weight:700}
 .dchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.dchip{display:inline-flex;flex-direction:column;align-items:center;padding:4px 9px;border-radius:10px;background:var(--blue-bg);color:var(--ink);font-size:13px;font-weight:700;line-height:1.25}
-.dchip small{font-size:10px;font-weight:400;color:var(--muted)}.dchip.mu{background:var(--mu);color:#fff}.dchip.mu small{color:#e3f4ec}.dchip.nb{background:#eef1f4}
+.dchip small{font-size:10px;font-weight:400;color:var(--muted)}.dchip.add{box-shadow:inset 0 0 0 2px var(--blue-d)}.dchip.del{background:#fff;color:var(--muted);text-decoration:line-through;box-shadow:inset 0 0 0 1px var(--line)}.dchip.del small{text-decoration:none}
+.sent-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.sent-head h2{margin:0 0 8px}.sent-head small{color:var(--muted);font-size:12px}.sent-card .cf-month{margin-top:10px}.edit-bar{background:var(--blue-bg);border-color:var(--blue-bg)}.edit-bar b{color:var(--blue-d)}.edit-bar .note{margin:4px 0 0}.note.diff{margin:6px 0 0;font-weight:700;color:var(--blue-d)}.dchip.mu{background:var(--mu);color:#fff}.dchip.mu small{color:#e3f4ec}.dchip.nb{background:#eef1f4}
 </style>
 </head>
 <body>
@@ -103,7 +104,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   const tx = (ja, th) => '<x-ja>' + ja + '</x-ja><x-th>' + th + '</x-th>';
   const WD_JA = ['日', '月', '火', '水', '木', '金', '土'], WD_TH = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
   const TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  const state = { first: null, closing: false, closeTimer: null, muInfo: '', late: {}, data: null, kid: '', pick: {}, sending: false, view: '', reg: null, regMsg: '', code: '', codeMsg: '', flash: '', done: null };
+  const state = { first: null, closing: false, closeTimer: null, muInfo: '', late: {}, edit: {}, data: null, kid: '', pick: {}, sending: false, view: '', reg: null, regMsg: '', code: '', codeMsg: '', flash: '', done: null };
   let liffReady = null;
 
   // Pure helpers (tested in tests/calendar-ui.test.cjs).
@@ -362,6 +363,13 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
         '<a class="btn-link" href="https://liff.line.me/2012979811-ISuBIZVC">' + tx('バスの予定・変更', 'ตารางรถ・เปลี่ยนรถ') + '</a></div>' + (state.done ? donePopHtml(state.done) : '');
       return;
     }
+    // Sent already (BIG 12/23): first what was sent, like 送信済みの申請 on the bus form, with a button to change it.
+    if (sentView(kid)) {
+      app.innerHTML = html + sentHtml(kid, pick) + '<p class="note">' + tx('※ コースと締切は入園のしおりをもとにした案です。園の確認前です。', '※ คอร์สและวันปิดรับร่างจากคู่มือเข้าเรียน รอโรงเรียนยืนยัน') + '</p>' + (state.done ? donePopHtml(state.done) : '');
+      return;
+    }
+    if (kid.savedAt && state.edit[kid.id]) html += '<div class="card edit-bar" role="status"><b>' + tx('送信した内容を変更しています', 'กำลังแก้ข้อมูลที่ส่งแล้ว') + '</b><p class="note">' +
+      tx('送信するまでは、前の内容のままです。', 'ข้อมูลเดิมยังอยู่จนกว่าจะกดส่ง') + '</p><button type="button" class="ghost small" data-act="editOff">' + tx('変更をやめる', 'ยกเลิกการแก้') + '</button></div>';
     if (choose) { // BIG 12/22: the parent chooses the course, the bus and how many months to pay; the school checks it
       const L = lang(), name = p => L === 'th' ? p.th : p.ja, group = s => d.courses.filter(p => schoolOf(p) === s);
       const GROUPS = [['pre', 'プレスクール', 'เด็กเล็ก (プレ)'], ['kinder', '幼稚部', 'อนุบาล']].filter(g => group(g[0]).length), ps = periodSchool(pick.period);
@@ -425,22 +433,61 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       if (!fixed) html += '<div class="card"><h2>' + tx('選んだ日', 'วันที่เลือก') + (bus ? tx('とバス', ' และรถบัส') : '') + '</h2><ul class="list">' + (days.length ? days.map(x =>
         '<li><span>' + dateLabel(x) + '</span>' + (bus ? '<label class="sw"><input type="checkbox" data-bus="' + x + '"' + (pick.noBus.includes(x) ? '' : ' checked') + (ro ? ' disabled' : '') + '>' + tx('バス', 'รถ') + '</label>' : '') + '</li>').join('')
         : '<li class="empty">' + (awayOk(pick) ? tx('登園日なし（一時帰国）', 'ไม่มีวันมาเรียน (กลับญี่ปุ่น)') : tx('カレンダーの日付をタップしてください', 'แตะวันที่ในปฏิทิน')) + '</li>') + '</ul></div>';
-      if (!ro) html += '<button type="button" class="primary" id="toConfirm"' + ((days.length || awayOk(pick) || multi(kid, pick)) && !awayBad(pick) ? '' : ' disabled') + '>' + (state.late[kid.id] ? tx('変更の申請内容を確認する', 'ตรวจสอบคำขอเปลี่ยน') : tx('内容を確認する', 'ตรวจสอบก่อนส่ง')) + '</button>';
-      // After the deadline (school 12/22): days, 一時帰国 and the note can still be changed, as a request the school approves.
-      if (closed()) {
-        if (kid.changeReq && !state.late[kid.id]) html += '<div class="card" role="status"><b>' + tx('変更を申請中です（園の承認待ち）', 'ส่งคำขอเปลี่ยนแล้ว (รอโรงเรียนอนุมัติ)') + '</b><p class="note">' +
-          esc(kid.changeReq.at) + ' · ' + kid.changeReq.days.length + tx('日', ' วัน') + (kid.changeReq.awayFrom ? ' · ' + tx('一時帰国 ', 'กลับญี่ปุ่น ') + dateLabel(kid.changeReq.awayFrom) + '〜' + dateLabel(kid.changeReq.awayTo) : '') +
-          '<br>' + tx('園が確認すると、LINEでお知らせします。', 'เมื่อโรงเรียนตรวจแล้ว จะแจ้งทาง LINE') + '</p></div>';
-        html += state.late[kid.id] ? '<button type="button" class="ghost" data-act="lateOff">' + tx('やめる', 'ยกเลิก') + '</button>'
-          : '<button type="button" class="ghost" data-act="lateOn">' + (kid.changeReq ? tx('申請をやり直す', 'ส่งคำขอใหม่') : tx('締切後の変更を申請する', 'ขอเปลี่ยนหลังปิดรับ')) + '</button>' +
-            '<p class="note">' + tx('締切後は、登園日・一時帰国・連絡事項の変更を申請できます。園が承認すると変わります。コースの変更は園にご連絡ください。', 'หลังปิดรับ ขอเปลี่ยนวันมาเรียน กลับญี่ปุ่น และหมายเหตุได้ โรงเรียนอนุมัติแล้วจึงเปลี่ยน ถ้าจะเปลี่ยนคอร์สกรุณาติดต่อโรงเรียน') + '</p>';
-      }
+      const editing = kid.savedAt && state.edit[kid.id];
+      if (!ro) html += '<button type="button" class="primary" id="toConfirm"' + ((days.length || awayOk(pick) || multi(kid, pick)) && !awayBad(pick) ? '' : ' disabled') + '>' + (state.late[kid.id] ? tx('変更の申請内容を確認する', 'ตรวจสอบคำขอเปลี่ยน') : editing ? tx('変更内容を確認する', 'ตรวจสอบการแก้ไข') : tx('内容を確認する', 'ตรวจสอบก่อนส่ง')) + '</button>';
+      if (editing && !state.late[kid.id]) html += '<button type="button" class="ghost" data-act="editOff">' + tx('変更をやめる', 'ยกเลิกการแก้') + '</button>';
+      if (closed()) html += lateHtml(kid); // after the deadline: a request the school approves (school 12/22)
       if (kid.savedAt) html += '<p class="note">' + tx('送信済み: ', 'ส่งแล้ว: ') + esc(kid.savedAt) + (closed() ? '' : tx('（締切まで変更できます）', ' (แก้ได้จนถึงวันปิดรับ)')) + '</p>';
     }
     html += '<p class="note">' + tx('※ コースと締切は入園のしおりをもとにした案です。園の確認前です。', '※ คอร์สและวันปิดรับร่างจากคู่มือเข้าเรียน รอโรงเรียนยืนยัน') + '</p>';
     if (state.done) html += donePopHtml(state.done);
     app.innerHTML = html;
     if (state.done) { const b = $('doneGo'); if (b) b.focus(); }
+  }
+  // Sent already (BIG 12/23: "เปลี่ยนใจอยากลงใหม่เหมือนระบบบัส"): the page opens on what was sent; 内容を変更する opens the
+  // form with it filled in. Before the deadline a new send replaces it; after it, the change is a request the school approves.
+  const sentView = kid => !!(kid.plan && kid.savedAt && !state.edit[kid.id] && !state.late[kid.id]);
+  function sentMonths(kid) { // this month, then the later months of the period, as the server has them
+    const base = baseMonth(), out = [{ m: base, days: kid.days, noBus: kid.noBus, makeUp: kid.makeUp || [], plan: kid.plan, sent: !!kid.savedAt }];
+    if (kid.periodFrom && periodLen(kid.period) > 1) periodMonths(kid.periodFrom, kid.period).filter(m => m > base).forEach(m => {
+      const v = (kid.periodCal || {})[m] || {};
+      out.push({ m, days: v.days || [], noBus: v.noBus || [], makeUp: v.makeUp || [], plan: v.plan || kid.plan, sent: !!v.savedAt });
+    });
+    return out;
+  }
+  // What a month had before this change (for the confirm sheet); null when that month was never sent.
+  function sentDays(kid, m) {
+    if (!kid.savedAt) return null;
+    if (m === baseMonth()) return kid.days;
+    const v = (kid.periodCal || {})[m]; return v && v.savedAt ? v.days || [] : null;
+  }
+  function sentHtml(kid, pick) {
+    const d = state.data, plan = kid.plan, bus = pick.busMode !== 'none', months = sentMonths(kid), missing = months.filter(v => !v.sent);
+    let h = '<div class="card sent-card"><div class="sent-head"><h2>✓ ' + tx('送信済みの内容', 'ข้อมูลที่ส่งแล้ว') + '</h2><small>' + esc(kid.savedAt) + '</small></div><dl class="plan">' +
+      (pick.period ? '<dt>' + tx('期間', 'ระยะเวลา') + '</dt><dd>' + periodText(pick.period) + '</dd>' : '') +
+      '<dt>' + tx('コース', 'คอร์ส') + '</dt><dd>' + tx(esc(plan.ja), esc(plan.th)) + '</dd><dt>' + tx('バス', 'รถบัส') + '</dt><dd>' + busText(pick.busMode) + '</dd>' + extrasFacts(pick) +
+      (awayOk(pick) ? '<dt>' + tx('一時帰国', 'กลับญี่ปุ่น') + '</dt><dd>' + dateLabel(pick.awayFrom) + ' 〜 ' + dateLabel(pick.awayTo) + '</dd>' : '') +
+      (pick.note.trim() ? '<dt>' + tx('連絡事項', 'หมายเหตุ') + '</dt><dd style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(pick.note.trim()) + '</dd>' : '') +
+      '<dt>' + tx('お支払い', 'การชำระเงิน') + '</dt><dd>' + (kid.paid ? tx('入金済み', 'จ่ายแล้ว') : tx('未入金', 'ยังไม่จ่าย')) + '</dd></dl>' +
+      months.map(v => '<div class="cf-month' + (v.sent ? '' : ' empty') + '"><div class="cf-mh"><b>' + monthLabel(v.m) + '</b><span>' + (v.plan && v.plan.id !== plan.id ? tx(esc(v.plan.ja), esc(v.plan.th)) + ' · ' : '') +
+        (v.sent ? v.days.length + tx('日', ' วัน') : tx('未送信', 'ยังไม่ส่ง')) + '</span></div>' + (v.days.length ? chipsOf(v, bus) : '') + '</div>').join('') +
+      (missing.length ? '<div class="msg">' + tx(missing.map(v => Number(v.m.slice(5)) + '月').join('・') + 'はまだ送信していません。「内容を変更する」から選んで送信してください。', monthTh(missing[0].m) + (missing.length > 1 ? ' และเดือนอื่น' : '') + ' ยังไม่ได้ส่ง กด「แก้ไขข้อมูล」แล้วเลือกและส่ง') + '</div>' : '') +
+      (d.deadline ? '<div class="deadline">' + tx('締切 ', 'ปิดรับ ') + dateLabel(d.deadline) + (closed() ? tx('（締め切りました）', ' (ปิดแล้ว)') : '') + '</div>' : '') + '</div>';
+    if (!closed()) h += '<button type="button" class="primary" data-act="editOn">' + tx('内容を変更する', 'แก้ไขข้อมูล') + '</button><p class="note">' +
+      tx('締切までは何度でも変更できます。変更して送信すると、前の内容と置き換わります。', 'แก้ได้กี่ครั้งก็ได้จนถึงวันปิดรับ ส่งแล้วจะแทนที่ข้อมูลเดิม') +
+      (kid.paid || laterMonth(kid) ? tx('コースの変更は園にご連絡ください。', ' ถ้าจะเปลี่ยนคอร์สกรุณาติดต่อโรงเรียน') : '') + '</p>';
+    else h += lateHtml(kid);
+    return h;
+  }
+  // After the deadline (school 12/22): days, 一時帰国 and the note can still be changed, as a request the school approves.
+  function lateHtml(kid) {
+    let h = '';
+    if (kid.changeReq && !state.late[kid.id]) h += '<div class="card" role="status"><b>' + tx('変更を申請中です（園の承認待ち）', 'ส่งคำขอเปลี่ยนแล้ว (รอโรงเรียนอนุมัติ)') + '</b><p class="note">' +
+      esc(kid.changeReq.at) + ' · ' + kid.changeReq.days.length + tx('日', ' วัน') + (kid.changeReq.awayFrom ? ' · ' + tx('一時帰国 ', 'กลับญี่ปุ่น ') + dateLabel(kid.changeReq.awayFrom) + '〜' + dateLabel(kid.changeReq.awayTo) : '') +
+      '<br>' + tx('園が確認すると、LINEでお知らせします。', 'เมื่อโรงเรียนตรวจแล้ว จะแจ้งทาง LINE') + '</p></div>';
+    return h + (state.late[kid.id] ? '<button type="button" class="ghost" data-act="lateOff">' + tx('やめる', 'ยกเลิก') + '</button>'
+      : '<button type="button" class="ghost" data-act="lateOn">' + (kid.changeReq ? tx('申請をやり直す', 'ส่งคำขอใหม่') : tx('締切後の変更を申請する', 'ขอเปลี่ยนหลังปิดรับ')) + '</button>' +
+        '<p class="note">' + tx('締切後は、登園日・一時帰国・連絡事項の変更を申請できます。園が承認すると変わります。コースの変更は園にご連絡ください。', 'หลังปิดรับ ขอเปลี่ยนวันมาเรียน กลับญี่ปุ่น และหมายเหตุได้ โรงเรียนอนุมัติแล้วจึงเปลี่ยน ถ้าจะเปลี่ยนคอร์สกรุณาติดต่อโรงเรียน') + '</p>');
   }
   // After a code links the account (BIG 12/22): a popup first, then the course and day page.
   function donePopHtml(c) {
@@ -578,6 +625,11 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       if (act === 'lateOff' && fixedCourse(ruleOf(planOf(kid))) && !kid.savedAt) pick.days = startDays(ruleOf(planOf(kid)), pick);
       render(); return;
     }
+    if (act === 'editOn' || act === 'editOff') { // change what was sent / stop and go back to what was sent (BIG 12/23)
+      const kid = kidOf(); toFirst(state.pick[kid.id]);
+      state.edit[kid.id] = act === 'editOn'; state.pick[kid.id] = freshPick(kid); state.muInfo = '';
+      render(); try { window.scrollTo(0, 0); } catch (_) { } return;
+    }
     if (act === 'mPrev' || act === 'mNext') { goMonth(act === 'mNext' ? 1 : -1); return; }
     if (act === 'vm') { viewMonth(state.pick[state.kid], i); render(); return; }
     if (act === 'doneGo') { state.done = null; render(); try { window.scrollTo(0, 0); } catch (_) { } return; }
@@ -700,8 +752,18 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     if (el.name === 'payWhen') pick.pay.when = el.value; else if (el.name === 'payer') pick.pay.payer = el.value; else if (el.name === 'payMethod') pick.pay.method = el.value; else return;
     $('cfPay').innerHTML = payHtml(pick); $('send').disabled = !payReady(pick);
   }
-  const chipsOf = (v, bus) => '<div class="dchips">' + v.days.map(x => { const m = (v.makeUp || []).includes(x), nb = bus && v.noBus.includes(x);
-    return '<span class="dchip' + (m ? ' mu' : '') + (nb ? ' nb' : '') + '">' + shortDay(x) + (m ? '<small>' + tx('振替', 'ชดเชย') + '</small>' : '') + (nb ? '<small>' + tx('バスなし', 'ไม่ใช้รถ') + '</small>' : '') + '</span>'; }).join('') + '</div>';
+  // prev (BIG 12/23): the days sent before; a new day says 追加, a day taken off is shown crossed out (取りやめ).
+  const chipsOf = (v, bus, prev) => '<div class="dchips">' + v.days.concat(prev ? prev.filter(x => !v.days.includes(x)) : []).sort().map(x => {
+    if (!v.days.includes(x)) return '<span class="dchip del">' + shortDay(x) + '<small>' + tx('取りやめ', 'เอาออก') + '</small></span>';
+    const m = (v.makeUp || []).includes(x), nb = bus && v.noBus.includes(x), add = prev && !prev.includes(x);
+    return '<span class="dchip' + (m ? ' mu' : '') + (nb ? ' nb' : '') + (add ? ' add' : '') + '">' + shortDay(x) + (add ? '<small>' + tx('追加', 'เพิ่ม') + '</small>' : '') + (m ? '<small>' + tx('振替', 'ชดเชย') + '</small>' : '') + (nb ? '<small>' + tx('バスなし', 'ไม่ใช้รถ') + '</small>' : '') + '</span>'; }).join('') + '</div>';
+  function diffNote(v, prev) { // one line: what changes in the days, compared with what was sent
+    if (!prev) return '';
+    const add = v.days.filter(x => !prev.includes(x)).length, del = prev.filter(x => !v.days.includes(x)).length;
+    return '<p class="note diff">' + (add || del ? tx('前回から：' + (add ? '追加 ' + add + '日' : '') + (add && del ? '・' : '') + (del ? '取りやめ ' + del + '日' : ''), 'เทียบกับที่ส่งไว้: ' + (add ? 'เพิ่ม ' + add + ' วัน' : '') + (add && del ? ' · ' : '') + (del ? 'เอาออก ' + del + ' วัน' : ''))
+      : tx('登園日は前回と同じです。', 'วันมาเรียนเหมือนที่ส่งไว้')) + '</p>';
+  }
+  const editTitle = kid => !!(kid.savedAt && state.edit[kid.id]);
   function openConfirm() {
     const kid = kidOf(), pick = state.pick[kid.id];
     if (multi(kid, pick)) { openConfirmAll(kid, pick); return; }
@@ -710,11 +772,12 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       '</dd><dt>' + tx('バス', 'รถบัส') + '</dt><dd>' + busText(pick.busMode) + '</dd>' + extrasFacts(pick) : '') +
       (awayOk(pick) ? '<dt>' + tx('一時帰国', 'กลับญี่ปุ่น') + '</dt><dd>' + dateLabel(pick.awayFrom) + ' 〜 ' + dateLabel(pick.awayTo) + '</dd>' : '') +
       (pick.note.trim() ? '<dt>' + tx('連絡事項', 'หมายเหตุ') + '</dt><dd style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(pick.note.trim()) + '</dd>' : '') + '</dl>';
-    $('cfPanel').innerHTML = '<h3 id="cfTitle">' + (state.late[kid.id] ? tx('この内容で変更を申請しますか？', 'ส่งคำขอเปลี่ยนตามนี้ใช่ไหม') : tx('この内容で送信しますか？', 'ส่งตามนี้ใช่ไหม')) + '</h3><p><b>' + esc(kid.name) + '</b> · ' + monthLabel(state.data.month) + ' · ' + pick.days.length + tx('日', ' วัน') + '</p>' + facts +
+    const prev = sentDays(kid, state.data.month);
+    $('cfPanel').innerHTML = '<h3 id="cfTitle">' + (state.late[kid.id] ? tx('この内容で変更を申請しますか？', 'ส่งคำขอเปลี่ยนตามนี้ใช่ไหม') : editTitle(kid) ? tx('この内容に変更しますか？', 'แก้เป็นตามนี้ใช่ไหม') : tx('この内容で送信しますか？', 'ส่งตามนี้ใช่ไหม')) + '</h3><p><b>' + esc(kid.name) + '</b> · ' + monthLabel(state.data.month) + ' · ' + pick.days.length + tx('日', ' วัน') + '</p>' + facts +
       // BIG 12/22: the days as small chips, not one row each, to leave room for the rest.
       (fixed ? '<p class="note">' + tx('コースの曜日（', 'ตามคอร์ส (') + courseText(ruleOf(plan)) + tx('）', ')') + '</p>' : '') +
-      chipsOf(pick, bus) +
-      (bus && !fixed ? '<p class="note" style="margin-top:4px">' + tx('「バスなし」以外の日はバスを使います。', 'วันที่ไม่มีป้าย「ไม่ใช้รถ」ใช้รถบัส') + '</p>' : '') + (canChoose(kid) ? '<div id="cfPay">' + payHtml(pick) + '</div>' : '') + '<div class="msg" id="cfMsg" role="status" aria-live="polite"></div><button type="button" class="primary" id="send"' + (canChoose(kid) && !payReady(pick) ? ' disabled' : '') + '>' + tx('送信する', 'ส่ง') + '</button><button type="button" class="ghost" id="back">' + tx('戻って直す', 'กลับไปแก้') + '</button>';
+      diffNote(pick, prev) + chipsOf(pick, bus, prev) +
+      (bus && !fixed ? '<p class="note" style="margin-top:4px">' + tx('「バスなし」以外の日はバスを使います。', 'วันที่ไม่มีป้าย「ไม่ใช้รถ」ใช้รถบัส') + '</p>' : '') + (canChoose(kid) ? '<div id="cfPay">' + payHtml(pick) + '</div>' : '') + '<div class="msg" id="cfMsg" role="status" aria-live="polite"></div><button type="button" class="primary" id="send"' + (canChoose(kid) && !payReady(pick) ? ' disabled' : '') + '>' + (editTitle(kid) && !state.late[kid.id] ? tx('変更を送信する', 'ส่งการแก้ไข') : tx('送信する', 'ส่ง')) + '</button><button type="button" class="ghost" id="back">' + tx('戻って直す', 'กลับไปแก้') + '</button>';
     $('confirm').hidden = false; $('send').focus && $('send').focus();
   }
   // Every month of the period in one sheet (BIG 12/22), the days of each as chips; a month with no day stops the send.
@@ -725,12 +788,12 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       '</dd><dt>' + tx('バス', 'รถบัส') + '</dt><dd>' + busText(pick.busMode) + '</dd>' + extrasFacts(pick) +
       (awayOk(pick) ? '<dt>' + tx('一時帰国', 'กลับญี่ปุ่น') + '</dt><dd>' + dateLabel(pick.awayFrom) + ' 〜 ' + dateLabel(pick.awayTo) + '</dd>' : '') +
       (pick.note.trim() ? '<dt>' + tx('連絡事項', 'หมายเหตุ') + '</dt><dd style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(pick.note.trim()) + '</dd>' : '') + '</dl>';
-    $('cfPanel').innerHTML = '<h3 id="cfTitle">' + tx('この内容で送信しますか？', 'ส่งตามนี้ใช่ไหม') + '</h3><p><b>' + esc(kid.name) + '</b> · ' + months.length + tx('ヵ月', ' เดือน') + '</p>' + facts +
+    $('cfPanel').innerHTML = '<h3 id="cfTitle">' + (editTitle(kid) ? tx('この内容に変更しますか？', 'แก้เป็นตามนี้ใช่ไหม') : tx('この内容で送信しますか？', 'ส่งตามนี้ใช่ไหม')) + '</h3><p><b>' + esc(kid.name) + '</b> · ' + months.length + tx('ヵ月', ' เดือน') + '</p>' + facts +
       months.map(v => '<div class="cf-month' + (monthEmpty(pick, v) ? ' empty' : '') + '"><div class="cf-mh"><b>' + monthLabel(v.m) + '</b><span>' + (v.plan && v.plan.id !== plan1.id ? tx(esc(v.plan.ja), esc(v.plan.th)) + ' · ' : '') +
-        (monthEmpty(pick, v) ? tx('未選択', 'ยังไม่เลือก') : v.days.length + tx('日', ' วัน')) + '</span></div>' + (v.days.length ? chipsOf(v, bus) : '') + '</div>').join('') +
+        (monthEmpty(pick, v) ? tx('未選択', 'ยังไม่เลือก') : v.days.length + tx('日', ' วัน')) + '</span></div>' + diffNote(v, sentDays(kid, v.m)) + (v.days.length || sentDays(kid, v.m) ? chipsOf(v, bus, sentDays(kid, v.m)) : '') + '</div>').join('') +
       (bus ? '<p class="note" style="margin-top:4px">' + tx('「バスなし」以外の日はバスを使います。', 'วันที่ไม่มีป้าย「ไม่ใช้รถ」ใช้รถบัส') + '</p>' : '') +
       (missing.length ? '<div class="msg">' + tx(missing.map(v => Number(v.m.slice(5)) + '月').join('・') + 'の登園日を選んでください。', 'กรุณาเลือกวันมาเรียนของ ' + missing.map(v => monthTh(v.m)).join(', ')) + '</div>' : '') +
-      (choose ? '<div id="cfPay">' + payHtml(pick) + '</div>' : '') + '<div class="msg" id="cfMsg" role="status" aria-live="polite"></div><button type="button" class="primary" id="send"' + ((choose && !payReady(pick)) || missing.length ? ' disabled' : '') + '>' + tx('まとめて送信する', 'ส่งทั้งหมด') + '</button><button type="button" class="ghost" id="back">' + tx('戻って直す', 'กลับไปแก้') + '</button>';
+      (choose ? '<div id="cfPay">' + payHtml(pick) + '</div>' : '') + '<div class="msg" id="cfMsg" role="status" aria-live="polite"></div><button type="button" class="primary" id="send"' + ((choose && !payReady(pick)) || missing.length ? ' disabled' : '') + '>' + (editTitle(kid) ? tx('変更をまとめて送信する', 'ส่งการแก้ไขทั้งหมด') : tx('まとめて送信する', 'ส่งทั้งหมด')) + '</button><button type="button" class="ghost" id="back">' + tx('戻って直す', 'กลับไปแก้') + '</button>';
     $('confirm').hidden = false; $('send').focus && $('send').focus();
   }
   // After sending (BIG 12/22): a popup, then the page closes by itself (in LINE) a few seconds later.
@@ -784,6 +847,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
         if (Array.isArray(r.extras)) { kid.extras = r.extras.slice(); kid.specials = r.specials.slice(); kid.specialNote = r.specialNote || ''; kid.extraBus16 = !!r.extraBus16; }
         if (r.monthPlans) kid.monthPlans = Object.assign({}, r.monthPlans); if (r.pay) kid.pay = Object.assign({}, r.pay); }
       pick.days = r.days.slice(); pick.noBus = r.noBus.slice(); if (r.note != null) pick.note = r.note;
+      kid.awayFrom = r.awayFrom || ''; kid.awayTo = r.awayTo || ''; if (r.note != null) kid.note = r.note; // the sent summary shows them (BIG 12/23)
       for (const v of rest) { // the later months: their course was written with the first month, so only days, 一時帰国 and the note
         const away = awayIn(pick, v.m);
         const rr = await call(Object.assign({ action: 'save_calendar', idToken: liff.getIDToken(), month: v.m, studentId: kid.id, days: v.days, noBus: v.noBus,
@@ -792,8 +856,10 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
           $('cfMsg').innerHTML = tx(monthJa(v.m) + '：' + m[0] + '（それより前の月は送信済みです。もう一度「まとめて送信する」を押してください）', monthTh(v.m) + ': ' + m[1] + ' (เดือนก่อนหน้าส่งแล้ว กด「ส่งทั้งหมด」อีกครั้ง)');
           kid.periodFrom = ''; $('send').disabled = false; return; }
         pick.store[v.m] = { days: rr.days.slice(), noBus: rr.noBus.slice(), makeUp: (rr.makeUp || []).slice() };
+        kid.periodCal = kid.periodCal || {}; kid.periodCal[v.m] = Object.assign({}, kid.periodCal[v.m], { plan: v.plan, days: rr.days.slice(), noBus: rr.noBus.slice(), makeUp: (rr.makeUp || []).slice(), savedAt: rr.savedAt });
       }
-      sentDone(tx('送信しました', 'ส่งแล้ว'), esc(kid.name) + ' · ' + (rest.length ? (rest.length + 1) + tx('ヵ月分', ' เดือน') : monthLabel(state.data.month) + ' · ' + r.days.length + tx('日', ' วัน')) +
+      const changed = editTitle(kid); state.edit[kid.id] = false;
+      sentDone(changed ? tx('変更しました', 'แก้ไขแล้ว') : tx('送信しました', 'ส่งแล้ว'), esc(kid.name) + ' · ' + (rest.length ? (rest.length + 1) + tx('ヵ月分', ' เดือน') : monthLabel(state.data.month) + ' · ' + r.days.length + tx('日', ' วัน')) +
         '<br>' + tx('園が内容を確認して、ご連絡します。', 'รอเจ้าหน้าที่ตรวจสอบและติดต่อกลับ'));
     } catch (e) {
       const m = ERR[String(e && e.message)] || ['送信できませんでした。もう一度お試しください。', 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง'];
@@ -813,9 +879,16 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   }
   function start(data) {
     state.data = data; state.first = { month: data.month, schoolDays: data.schoolDays, holidays: data.holidays };
-    data.children.forEach(c => { // nothing sent yet on a fixed course: start with the course days ticked
+    if (!state.keepKid) state.edit = {}; // a new page opens on what was sent; ◀ ▶ to another month keeps the change going
+    data.children.forEach(c => { state.pick[c.id] = freshPick(c); });
+    if (data.children.length) state.kid = ((state.keepKid && data.children.find(c => c.id === state.keepKid)) || (state.done && data.children.find(c => c.id === state.done.id)) || data.children.find(c => c.plan) || data.children[0]).id;
+    state.keepKid = '';
+    render();
+  }
+  // What the page starts from for one child: what is saved (also when a change is stopped, BIG 12/23).
+  function freshPick(c) { // nothing sent yet on a fixed course: start with the course days ticked
       const rule = c.plan ? ruleOf(c.plan) : null, fresh = !c.savedAt && rule && fixedCourse(rule);
-      const pick = state.pick[c.id] = { days: [], noBus: c.noBus.slice(), planId: c.plan ? c.plan.id : '', busMode: c.busMode || (c.bus ? 'round' : 'none'),
+      const pick = { days: [], noBus: c.noBus.slice(), planId: c.plan ? c.plan.id : '', busMode: c.busMode || (c.bus ? 'round' : 'none'),
         period: c.period || '', awayFrom: c.awayFrom || '', awayTo: c.awayTo || '', note: c.note || '',
         extras: (c.extras || []).slice(), specials: (c.specials || []).slice(), specialNote: c.specialNote || '', extraBus16: !!c.extraBus16,
         makeUp: (c.makeUp || []).slice(), store: storeOf(c), monthPlans: Object.assign({}, c.monthPlans || {}), pay: c.pay ? Object.assign({}, c.pay) : { when: '', payer: '', method: '' } };
@@ -823,10 +896,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       if (!pick.note) { const w = Object.keys(c.periodCal || {}).sort().map(m => c.periodCal[m]).find(v => v.note); if (w) pick.note = String(w.note).replace(/^'/, ''); }
       pick.days = fresh ? startDays(rule, pick) : c.days.slice();
       if (c.plan && (!pick.period || (pick.period === 'term' && canChoose(c)))) pick.period = defaultPeriod(c.plan);
-    });
-    if (data.children.length) state.kid = ((state.keepKid && data.children.find(c => c.id === state.keepKid)) || (state.done && data.children.find(c => c.id === state.done.id)) || data.children.find(c => c.plan) || data.children[0]).id;
-    state.keepKid = '';
-    render();
+      return pick;
   }
   async function load(month) {
     const m = month || new URLSearchParams(location.search).get('m');
