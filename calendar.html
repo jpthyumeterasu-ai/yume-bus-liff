@@ -266,8 +266,8 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     return '<div class="mtabs" role="tablist">' + months.map(m => { const v = snap(kid, pick, m), on = m === state.data.month;
       return '<button type="button" role="tab" class="mtab' + (on ? ' on' : '') + (monthEmpty(pick, v) ? ' empty' : '') + '" data-act="vm" data-i="' + m + '" aria-selected="' + on + '"><b>' + tx(Number(m.slice(5)) + '月', monthTh(m)) + '</b><small>' +
         (monthEmpty(pick, v) ? tx('未選択', 'ยังไม่เลือก') : v.days.length + tx('日', ' วัน')) + '</small></button>'; }).join('') + '</div>' +
-      // Only for a course with days to pick (BIG 12/23: the fixed courses cannot choose, so the note only confused them).
-      (months.some(m => { const p = planAt(kid, pick, m); return p && !fixedCourse(ruleOf(p)); }) ?
+      // Only on a month whose course has days to pick (BIG 12/23: not on the fixed-course months of the same period).
+      ((p => p && !fixedCourse(ruleOf(p)))(planAt(kid, pick, state.data.month)) ?
       '<p class="note" style="margin-top:0">' + tx('期間中の月をタップして、それぞれの登園日を選べます。最後にまとめて送信します。', 'แตะเดือนเพื่อเลือกวันมาเรียนของแต่ละเดือน แล้วส่งทีเดียวตอนท้าย') + '</p>' : '');
   }
   function monthNav(kid, pick) {
