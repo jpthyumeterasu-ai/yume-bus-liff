@@ -104,7 +104,10 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   // Registration follows the bus system: on Apps Script until step 2+3 is switched (REGISTER_ON = 'xs' then). ?b= moves everything.
   const REGISTER_ON = 'gas';
   const GOOGLE_ONLY = ['link_code', 'register_child', 'link_state'];
-  const apiUrl = action => { const b = new URLSearchParams(location.search).get('b'); return BACKENDS[GOOGLE_ONLY.includes(action) ? (b === 'xs' || b === 'gas' ? b : REGISTER_ON) : backend()]; };
+  const SERVER_KEY = 'yume_server';
+  const serverAt = () => { try { const v = localStorage.getItem(SERVER_KEY); return v === 'xs' || v === 'gas' ? v : ''; } catch (_) { return ''; } };
+  const movedTo = out => (out && out.ok === false ? { moved_to_xs: 'xs', moved_to_gas: 'gas' }[out.error] || '' : '');
+  const apiAt = action => { const b = new URLSearchParams(location.search).get('b'); return GOOGLE_ONLY.includes(action) ? (b === 'xs' || b === 'gas' ? b : serverAt() || REGISTER_ON) : backend(); };
   const LANG_KEY = 'yume_lang';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -904,8 +907,11 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   function closeConfirm() { $('confirm').hidden = true; render(); }
 
   async function call(payload) {
-    const res = await fetch(apiUrl(payload.action), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-    return res.json();
+    const send = async b => (await fetch(BACKENDS[b], { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })).json();
+    const first = apiAt(payload.action), out = await send(first), there = movedTo(out);
+    if (!there || there === first || new URLSearchParams(location.search).get('b')) return out;
+    try { localStorage.setItem(SERVER_KEY, there); } catch (_) { /* asked again next time */ }
+    return send(there);
   }
   // The later months of the period as saved (periodCal from the server): their days start the month tabs.
   function storeOf(c) {

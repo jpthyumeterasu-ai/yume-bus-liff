@@ -284,7 +284,11 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   // one (testing before the switch, or going back). Only these two fixed addresses: the LINE token goes nowhere else.
   const BACKENDS = { gas: GAS_URL, xs: 'https://yume-terasu.com/yume_bus/api.php' };
   const BACKEND = 'gas';
-  const backend = () => { const b = new URLSearchParams(location.search).get('b'); return b === 'xs' || b === 'gas' ? b : BACKEND; };
+  // A server that no longer has the bus system says where it went (moved_to_xs / moved_to_gas): asked once there, then remembered.
+  const SERVER_KEY = 'yume_server';
+  const serverAt = () => { try { const v = localStorage.getItem(SERVER_KEY); return v === 'xs' || v === 'gas' ? v : ''; } catch (_) { return ''; } };
+  const movedTo = out => (out && out.ok === false ? { moved_to_xs: 'xs', moved_to_gas: 'gas' }[out.error] || '' : '');
+  const backend = () => { const b = new URLSearchParams(location.search).get('b'); return b === 'xs' || b === 'gas' ? b : serverAt() || BACKEND; };
   // ===============================================
 
   const TYPE_LABEL = {
@@ -548,8 +552,11 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
 
   async function call(payload) {
     // text/plain avoids a CORS preflight (Apps Script and Xserver alike)
-    const res = await fetch(BACKENDS[backend()], { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-    return res.json();
+    const send = async b => (await fetch(BACKENDS[b], { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })).json();
+    const first = backend(), out = await send(first), there = movedTo(out);
+    if (!there || there === first || new URLSearchParams(location.search).get('b')) return out;
+    try { localStorage.setItem(SERVER_KEY, there); } catch (_) { /* asked again next time */ }
+    return send(there);
   }
 
   function renderForm(data) {
