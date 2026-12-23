@@ -266,7 +266,9 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     return '<div class="mtabs" role="tablist">' + months.map(m => { const v = snap(kid, pick, m), on = m === state.data.month;
       return '<button type="button" role="tab" class="mtab' + (on ? ' on' : '') + (monthEmpty(pick, v) ? ' empty' : '') + '" data-act="vm" data-i="' + m + '" aria-selected="' + on + '"><b>' + tx(Number(m.slice(5)) + '月', monthTh(m)) + '</b><small>' +
         (monthEmpty(pick, v) ? tx('未選択', 'ยังไม่เลือก') : v.days.length + tx('日', ' วัน')) + '</small></button>'; }).join('') + '</div>' +
-      '<p class="note" style="margin-top:0">' + tx('期間中の月をタップして、それぞれの登園日を選べます。最後にまとめて送信します。', 'แตะเดือนเพื่อเลือกวันมาเรียนของแต่ละเดือน แล้วส่งทีเดียวตอนท้าย') + '</p>';
+      // Only for a course with days to pick (BIG 12/23: the fixed courses cannot choose, so the note only confused them).
+      (months.some(m => { const p = planAt(kid, pick, m); return p && !fixedCourse(ruleOf(p)); }) ?
+      '<p class="note" style="margin-top:0">' + tx('期間中の月をタップして、それぞれの登園日を選べます。最後にまとめて送信します。', 'แตะเดือนเพื่อเลือกวันมาเรียนของแต่ละเดือน แล้วส่งทีเดียวตอนท้าย') + '</p>' : '');
   }
   function monthNav(kid, pick) {
     const d = state.data, n = periodLen(kid.period || pick.period);
@@ -402,8 +404,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
           .map(g => '<optgroup label="' + esc(L === 'th' ? g[2] : g[1]) + '">' + group(g[0]).map(p => opt(p.id, name(p), pick.planId)).join('') + '</optgroup>').join('') + '</select></label>' +
         (cplan ? '<p class="note">' + tx('日数：', 'จำนวนวัน: ') + courseText(ruleOf(cplan)) + '</p>' + monthPlansHtml(pick, group('pre'), name) +
           '<label class="field">' + tx('バス', 'รถบัส') + '<select id="cBus">' + busOpts.map(o => opt(o[0], L === 'th' ? o[2] : o[1], pick.busMode)).join('') + '</select></label>' +
-          ticks(tx('課外（習い事）', 'กิจกรรมเสริมหลังเลิกเรียน'), 'extra', d.extras, pick.extras, false) + (Array.isArray(d.extras) && d.extras.length ? (bus16Asked(pick) ?
-            '<label class="sw bus16"><input type="checkbox" id="cBus16"' + (pick.extraBus16 ? ' checked' : '') + '>' + tx('課外の日は16時のバスで帰る（4時バス希望）', 'วันที่มีกิจกรรมเสริม กลับรถบัส 16:00') + '</label>' : '') + '</fieldset>' : '') +
+          // 課外 is for 幼稚部 only (BIG 12/23): no tick boxes here; a 課外 form of its own comes later.
           ticks(tx('特別活動', 'กิจกรรมพิเศษ'), 'special', d.specials, pick.specials, false) + (Array.isArray(d.specials) && d.specials.length ? (pick.specials.includes('other') ?
             '<label class="field">' + tx('その他の内容', 'รายละเอียด (อื่น ๆ)') + '<input type="text" id="cSpecialNote" maxlength="100" value="' + esc(pick.specialNote) + '"></label>' : '') + '</fieldset>' : '') : '') +
         '<p class="note">' + tx('プレスクールのお支払いは前月20日までです。金額は園からの請求書でお知らせします。入金後にコースを変えたいときは、園にご連絡ください。', 'Preschool ชำระภายในวันที่ 20 ของเดือนก่อนเรียน ตามยอดในใบแจ้งหนี้จากโรงเรียน ถ้าจะเปลี่ยนคอร์สหลังจ่ายเงินแล้ว กรุณาติดต่อโรงเรียน') + '</p>' + deadline + '</div>';
@@ -426,7 +427,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       const days = pick.days, bus = pick.busMode !== 'none';
       // ◀ ▶ also here: a later month of the period can be another course (BIG 12/22), e.g. 月10日 with days to pick.
       if (fixed) html += '<div class="card">' + monthNav(kid, pick) + '<div class="cal-head"><b>' + monthLabel(d.month) + '</b><span class="counter"><strong>' + days.length + '</strong> ' + tx('日', 'วัน') + '</span></div>' +
-        '<p class="note" style="margin-top:0">' + tx('登園日はコースで決まっています（' + courseText(rule) + '）。カレンダーで選ぶ必要はありません。', 'วันมาเรียนเป็นไปตามคอร์ส (' + courseText(rule) + ') ไม่ต้องเลือกในปฏิทิน') + '</p>';
+        '<p class="note" style="margin-top:0">' + tx('その他のコースの方で、前月までの登園振替申請はこちらの申請終了後、専用の申請ボタンよりお願いします。', 'คอร์สอื่น ๆ: การขอเปลี่ยนวันมาเรียน (振替) ของเดือนก่อนหน้า กรุณาส่งหลังจากส่งฟอร์มนี้เสร็จ ผ่านปุ่มขอโดยเฉพาะ') + '</p>';
       // 振替: a card under 一時帰国 (BIG 12/22: the parent sets the dates, then sees how many are left and which days can be picked).
       const mu = muRoom(pick), muAll = mu.missed.length, muUse = mu.other.length + pick.makeUp.length;
       const muCard = fixed && rule.kind === 'weekdays' && muAll ? '<div class="card mu-card"><div class="mu-head"><b>' + tx('振替日を選ぶ', 'เลือกวันเรียนชดเชย') + '</b><span class="counter"><strong>' + muUse + '</strong> / ' + muAll + '</span></div>' +
@@ -746,7 +747,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   function extrasFacts(pick) {
     const d = state.data, ex = listText(pick.extras, d.extras), sp = listText(pick.specials.filter(x => x !== 'other'), d.specials) +
       (pick.specials.includes('other') ? (pick.specials.length > 1 ? '、' : '') + tx('その他', 'อื่น ๆ') + (pick.specialNote.trim() ? '（' + esc(pick.specialNote.trim()) + '）' : '') : '');
-    return (ex ? '<dt>' + tx('課外', 'กิจกรรมเสริม') + '</dt><dd>' + ex + (pick.extraBus16 && bus16Asked(pick) ? tx('（課外の日は16時バス）', ' (วันกิจกรรมกลับรถ 16:00)') : '') + '</dd>' : '') + (sp ? '<dt>' + tx('特別活動', 'กิจกรรมพิเศษ') + '</dt><dd>' + sp + '</dd>' : '');
+    return (ex && !canChoose(kidOfPick(pick) || {}) ? '<dt>' + tx('課外', 'กิจกรรมเสริม') + '</dt><dd>' + ex + '</dd>' : '') + (sp ? '<dt>' + tx('特別活動', 'กิจกรรมพิเศษ') + '</dt><dd>' + sp + '</dd>' : '');
   }
   // お支払い (BIG 12/22): the total and what it is made of, then today or later; today = who pays and how.
   const payReady = pick => pick.pay.when === 'later' || (pick.pay.when === 'today' && !!pick.pay.payer && !!pick.pay.method);
@@ -854,7 +855,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     try {
       await liffReady;
       const course = canChoose(kid) ? { planId: pick.planId, busMode: pick.busMode, period: pick.period,
-        extras: pick.extras, extraBus16: !!pick.extraBus16 && bus16Asked(pick), specials: pick.specials, specialNote: pick.specials.includes('other') ? pick.specialNote.trim() : '' } : {};
+        extras: [], extraBus16: false, specials: pick.specials, specialNote: pick.specials.includes('other') ? pick.specialNote.trim() : '' } : {};
       if (canChoose(kid) && periodLen(pick.period) > 1) { course.monthPlans = {}; periodMonths(baseMonth(), pick.period).slice(1).forEach(m => { course.monthPlans[m] = planIn(pick, m); }); }
       if (canChoose(kid) && Array.isArray(state.data.courses) && payReady(pick)) course.pay = pick.pay.when === 'later' ? { when: 'later' } : Object.assign({}, pick.pay);
       const r = await call(Object.assign({ action: 'save_calendar', idToken: liff.getIDToken(), month: state.data.month, studentId: kid.id, days: pick.days, noBus: pick.noBus,
