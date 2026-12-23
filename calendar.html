@@ -99,7 +99,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   // on Apps Script, where the children and LINE links are. BACKEND is the default; ?b=xs or ?b=gas picks one (testing, or going back).
   // Only these two fixed addresses: the LINE token goes nowhere else.
   const BACKENDS = { gas: GAS_URL, xs: 'https://yume-terasu.com/yume_bus/api.php' };
-  const BACKEND = 'gas';
+  const BACKEND = 'xs';
   const backend = () => { const b = new URLSearchParams(location.search).get('b'); return b === 'xs' || b === 'gas' ? b : BACKEND; };
   const GOOGLE_ONLY = ['link_code', 'register_child', 'link_state'];
   const apiUrl = action => GOOGLE_ONLY.includes(action) ? BACKENDS.gas : BACKENDS[backend()];
