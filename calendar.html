@@ -192,16 +192,36 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   }
   const baht = n => Math.round(n).toLocaleString('en-US') + tx(' バーツ', ' บาท');
   const cardFee = total => Math.round(total * (typeof state.data.cardFee === 'number' ? state.data.cardFee : 0.05));
-  // 振替 (school 12/22): only 週3・週2 (fixed weekdays). For now the page only says how many course days 一時帰国 takes off.
-  const makeUps = (rule, pick) => rule.kind === 'weekdays' && awayOk(pick) ? courseDays(rule, state.data.schoolDays).filter(x => inAway(pick, x)).length : 0;
-  // 振替 (BIG 12/22): the course days 一時帰国 takes off, and the make-up day chosen for each, in date order.
-  const missedDays = (rule, pick) => rule.kind === 'weekdays' && awayOk(pick) ? courseDays(rule, state.data.schoolDays).filter(x => inAway(pick, x)) : [];
+  // 振替 (school 12/22): only 週3・週2 (fixed weekdays), a school day outside the course for each course day 一時帰国 takes off.
+  // Across the pay period (BIG 12/23: with 3 months paid, a day is made up in any of the 3): the months on this page
+  // (else the month shown); the other months keep their make-up days in pick.store.
+  const kidOfPick = pick => state.data.children.find(c => state.pick[c.id] === pick);
+  const schoolIn = m => m === state.data.month ? state.data.schoolDays : state.first && m === state.first.month ? state.first.schoolDays
+    : state.data.ahead && state.data.ahead[m] ? state.data.ahead[m].schoolDays : [];
+  function planAt(kid, pick, m) { // the course of month m (the same choice as planOf for the month shown)
+    if (!canChoose(kid)) { const pc = kid.periodCal && kid.periodCal[m]; return m !== baseMonth() && pc && pc.plan ? pc.plan : kid.plan; }
+    return pick.planId ? courseById(planIn(pick, m)) : null;
+  }
+  function muRoom(pick) { // missed = course days 一時帰国 takes off; other = make-up days of the other months; mine = this month's
+    const kid = kidOfPick(pick), missed = [], other = [];
+    if (kid && awayOk(pick)) for (const m of multi(kid, pick) ? multiMonths(kid, pick) : [state.data.month]) {
+      const p = planAt(kid, pick, m), rule = p && ruleOf(p);
+      if (rule && rule.kind === 'weekdays') missed.push(...courseDays(rule, schoolIn(m)).filter(x => inAway(pick, x)));
+      if (m !== state.data.month) other.push(...((pick.store && pick.store[m] || {}).makeUp || []));
+    }
+    return { missed: missed.sort(), other: other.sort(), multi: !!kid && multi(kid, pick) };
+  }
+  const muMissed = pick => muRoom(pick).missed.length; // in the whole period
+  const muUsed = pick => muRoom(pick).other.length + (pick.makeUp || []).length;
+  // How many this month can still hold: the period's missed days less the other months' make-up days.
+  const makeUps = (rule, pick) => { if (rule.kind !== 'weekdays') return 0; const r = muRoom(pick); return Math.max(0, r.missed.length - r.other.length); };
   function cleanMakeUp(rule, pick) { // only school days outside the course and outside 一時帰国, never more than the days missed
     const course = new Set(courseDays(rule, state.data.schoolDays)), school = new Set(state.data.schoolDays);
     pick.makeUp = (pick.makeUp || []).filter(x => school.has(x) && !course.has(x) && !inAway(pick, x)).sort().slice(0, makeUps(rule, pick));
     return pick.makeUp;
   }
-  const makeUpFor = (rule, pick, d) => { const i = (pick.makeUp || []).indexOf(d), m = missedDays(rule, pick); return i >= 0 ? m[i] || '' : ''; };
+  // Which missed day a make-up day stands for: both lists of the whole period in date order, paired.
+  const makeUpFor = (rule, pick, d) => { const r = muRoom(pick), all = r.other.concat(pick.makeUp || []).sort(), i = all.indexOf(d); return i >= 0 ? r.missed[i] || '' : ''; };
   const shortDay = d => { const p = d.split('-').map(Number), wd = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay(); return tx(p[1] + '/' + p[2] + '（' + WD_JA[wd] + '）', WD_TH[wd] + ' ' + p[2]); };
   // Unsent changes on this page: moving to another month would drop them.
   const unsent = (kid, pick) => !kid.savedAt || pick.days.join() !== kid.days.join() || pick.noBus.join() !== kid.noBus.join();
@@ -232,13 +252,13 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   function syncFixed(kid, pick) {
     const plan = planOf(kid); if (!plan) return;
     const rule = ruleOf(plan);
-    if (fixedCourse(rule)) { pick.days = startDays(rule, pick).concat(rule.kind === 'weekdays' ? cleanMakeUp(rule, pick) : []).sort(); pick.noBus = []; }
+    if (fixedCourse(rule)) { if (rule.kind !== 'weekdays') pick.makeUp = []; pick.days = startDays(rule, pick).concat(rule.kind === 'weekdays' ? cleanMakeUp(rule, pick) : []).sort(); pick.noBus = []; }
     else { pick.makeUp = []; if (awayOk(pick)) { pick.days = pick.days.filter(x => !inAway(pick, x)); pick.noBus = pick.noBus.filter(x => pick.days.includes(x)); } }
   }
   function snap(kid, pick, m) { // what month m would send, without changing the month shown
-    const back = state.data.month; viewMonth(pick, m); syncFixed(kid, pick);
+    const back = state.data.month, info = state.muInfo; viewMonth(pick, m); syncFixed(kid, pick);
     const r = { m, days: pick.days.slice(), noBus: pick.noBus.slice(), makeUp: pick.makeUp.slice(), plan: planOf(kid) };
-    viewMonth(pick, back); return r;
+    viewMonth(pick, back); state.muInfo = info; return r; // a peek at another month keeps the 振替 popup open
   }
   const monthEmpty = (pick, v) => !v.days.length && !awayIn(pick, v.m);
   function monthTabs(kid, pick) {
@@ -408,8 +428,10 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       if (fixed) html += '<div class="card">' + monthNav(kid, pick) + '<div class="cal-head"><b>' + monthLabel(d.month) + '</b><span class="counter"><strong>' + days.length + '</strong> ' + tx('日', 'วัน') + '</span></div>' +
         '<p class="note" style="margin-top:0">' + tx('登園日はコースで決まっています（' + courseText(rule) + '）。カレンダーで選ぶ必要はありません。', 'วันมาเรียนเป็นไปตามคอร์ส (' + courseText(rule) + ') ไม่ต้องเลือกในปฏิทิน') + '</p>';
       // 振替: a card under 一時帰国 (BIG 12/22: the parent sets the dates, then sees how many are left and which days can be picked).
-      const muCard = fixed && makeUps(rule, pick) ? '<div class="card mu-card"><div class="mu-head"><b>' + tx('振替日を選ぶ', 'เลือกวันเรียนชดเชย') + '</b><span class="counter"><strong>' + pick.makeUp.length + '</strong> / ' + makeUps(rule, pick) + '</span></div>' +
-          '<p class="note" style="margin-top:0">' + tx('一時帰国でお休みになる登園日の代わりに、コース外の日を選べます。選んだ日をタップすると内容が見られます。', 'เลือกวันนอกคอร์สมาเรียนแทนวันที่หยุดเพราะกลับญี่ปุ่นได้ แตะวันที่เลือกแล้วเพื่อดูรายละเอียด') + '</p>' +
+      const mu = muRoom(pick), muAll = mu.missed.length, muUse = mu.other.length + pick.makeUp.length;
+      const muCard = fixed && rule.kind === 'weekdays' && muAll ? '<div class="card mu-card"><div class="mu-head"><b>' + tx('振替日を選ぶ', 'เลือกวันเรียนชดเชย') + '</b><span class="counter"><strong>' + muUse + '</strong> / ' + muAll + '</span></div>' +
+          '<p class="note" style="margin-top:0">' + tx('一時帰国でお休みになる登園日の代わりに、コース外の日を選べます。選んだ日をタップすると内容が見られます。', 'เลือกวันนอกคอร์สมาเรียนแทนวันที่หยุดเพราะกลับญี่ปุ่นได้ แตะวันที่เลือกแล้วเพื่อดูรายละเอียด') +
+          (mu.multi ? tx('期間中のほかの月でも選べます（この月：' + pick.makeUp.length + '日、ほかの月：' + mu.other.length + '日）。', ' เลือกในเดือนอื่นของช่วงนี้ก็ได้ (เดือนนี้ ' + pick.makeUp.length + ' วัน เดือนอื่น ' + mu.other.length + ' วัน)') : '') + '</p>' +
           grid(days, ro, courseDays(rule, d.schoolDays), pick, true) + '<div class="msg" id="msg" role="status" aria-live="polite"></div>' +
           '<div class="legend"><span><i style="background:var(--blue)"></i>' + tx('コースの登園日', 'วันเรียนตามคอร์ส') + '</span><span><i style="background:var(--mu)"></i>' + tx('振替日', 'วันชดเชย') +
           '</span><span><i style="background:var(--warn-bg)"></i>' + tx('一時帰国', 'กลับญี่ปุ่น') + '</span><span><i style="background:var(--pink-bg)"></i>' + tx('祝日・園休み', 'วันหยุด') + '</span></div></div>' : '';
@@ -425,7 +447,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
         '<div class="away-row"><label class="field">' + tx('から', 'ตั้งแต่') + '<input type="date" id="aFrom" value="' + esc(pick.awayFrom) + '"' + (ro ? ' disabled' : '') + '></label><span>〜</span>' +
         '<label class="field">' + tx('まで', 'ถึง') + '<input type="date" id="aTo" value="' + esc(pick.awayTo) + '"' + (ro ? ' disabled' : '') + '></label></div>' +
         (pick.awayFrom || pick.awayTo ? (ro ? '' : '<button type="button" class="ghost small" id="aClear">' + tx('一時帰国なし', 'ไม่กลับญี่ปุ่น') + '</button>') : '') +
-        (makeUps(rule, pick) ? '<p class="note makeup">' + tx('一時帰国でお休みになる登園日：' + makeUps(rule, pick) + '日。振替日：' + pick.makeUp.length + ' / ' + makeUps(rule, pick) + '日（下のカレンダーで選べます）', 'วันเรียนที่หยุดเพราะกลับญี่ปุ่น: ' + makeUps(rule, pick) + ' วัน เลือกวันชดเชยแล้ว ' + pick.makeUp.length + ' / ' + makeUps(rule, pick) + ' วัน (เลือกได้ในปฏิทินด้านล่าง)') + '</p>' : '') +
+        (rule.kind === 'weekdays' && muAll ? '<p class="note makeup">' + tx('一時帰国でお休みになる登園日：' + muAll + '日' + (mu.multi ? '（期間中）' : '') + '。振替日：' + muUse + ' / ' + muAll + '日（下のカレンダーで選べます' + (mu.multi ? '。期間中のどの月でも振替できます' : '') + '）', 'วันเรียนที่หยุดเพราะกลับญี่ปุ่น: ' + muAll + ' วัน' + (mu.multi ? ' (ทั้งช่วง)' : '') + ' เลือกวันชดเชยแล้ว ' + muUse + ' / ' + muAll + ' วัน (เลือกได้ในปฏิทินด้านล่าง' + (mu.multi ? ' ชดเชยในเดือนไหนของช่วงนี้ก็ได้' : '') + ')') + '</p>' : '') +
         (awayOk(pick) && rule.kind === 'month' ? '<p class="note makeup">' + tx('月' + rule.max + '日のコースは、一時帰国の日を除いて好きな日を' + rule.max + '日まで選べます（振替はありません）。', 'คอร์ส ' + rule.max + ' วัน/เดือน เลือกวันไหนก็ได้นอกช่วงกลับญี่ปุ่น สูงสุด ' + rule.max + ' วัน (ไม่มีวันชดเชย)') + '</p>' : '') +
         (awayOk(pick) && rule.kind === 'all' ? '<p class="note makeup">' + tx('毎日コースは振替がありません。', 'คอร์สทุกวันไม่มีวันชดเชย') + '</p>' : '') +
         (awayBad(pick) ? '<div class="msg">' + tx('一時帰国は、はじめと終わりの日を両方入れてください。', 'ใส่ทั้งวันเริ่มและวันสิ้นสุด') + '</div>' : '') +
@@ -678,7 +700,8 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     if (muBtn && !muBtn.disabled) {
       const kid = kidOf(), rule = ruleOf(planOf(kid)), pick = state.pick[kid.id], date = muBtn.dataset.mu;
       if (pick.makeUp.includes(date)) { state.muInfo = date; render(); return; }
-      if (pick.makeUp.length >= makeUps(rule, pick)) { say('振替日はもう' + makeUps(rule, pick) + '日選んでいます。選んだ日をタップして外してから選んでください。', 'เลือกวันชดเชยครบ ' + makeUps(rule, pick) + ' วันแล้ว แตะวันที่เลือกเพื่อเอาออกก่อน'); return; }
+      if (pick.makeUp.length >= makeUps(rule, pick)) { const n = muMissed(pick), o = muRoom(pick).other.length;
+        say('振替日はもう' + n + '日選んでいます' + (o ? '（ほかの月に' + o + '日）' : '') + '。選んだ日をタップして外してから選んでください。', 'เลือกวันชดเชยครบ ' + n + ' วันแล้ว' + (o ? ' (อยู่ในเดือนอื่น ' + o + ' วัน)' : '') + ' แตะวันที่เลือกเพื่อเอาออกก่อน'); return; }
       pick.makeUp = pick.makeUp.concat(date).sort(); render(); return;
     }
     const dayBtn = target.closest && target.closest('[data-day]');
@@ -824,6 +847,10 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
     // The whole period on this page: what each later month sends, taken before the first month is saved (BIG 12/22).
     const rest = multi(kid, pick) ? multiMonths(kid, pick).slice(1).map(m => snap(kid, pick, m)) : [];
     if (rest.length) { toFirst(pick); syncFixed(kid, pick); }
+    // 振替 across the period (BIG 12/23): every call says each month's make-up days, so a day moved between months passes.
+    const periodMakeUp = {};
+    if (rest.length) { periodMakeUp[state.data.month] = (pick.makeUp || []).filter(x => pick.days.includes(x)); rest.forEach(v => { periodMakeUp[v.m] = v.makeUp.slice(); }); }
+    const pmu = rest.length ? { periodMakeUp } : {};
     try {
       await liffReady;
       const course = canChoose(kid) ? { planId: pick.planId, busMode: pick.busMode, period: pick.period,
@@ -832,7 +859,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       if (canChoose(kid) && Array.isArray(state.data.courses) && payReady(pick)) course.pay = pick.pay.when === 'later' ? { when: 'later' } : Object.assign({}, pick.pay);
       const r = await call(Object.assign({ action: 'save_calendar', idToken: liff.getIDToken(), month: state.data.month, studentId: kid.id, days: pick.days, noBus: pick.noBus,
         awayFrom: awayOk(pick) ? pick.awayFrom : '', awayTo: awayOk(pick) ? pick.awayTo : '', note: pick.note.trim() }, course,
-        (pick.makeUp || []).some(x => pick.days.includes(x)) ? { makeUp: pick.makeUp.filter(x => pick.days.includes(x)) } : {}, state.late[kid.id] ? { changeRequest: true } : {}));
+        (pick.makeUp || []).some(x => pick.days.includes(x)) ? { makeUp: pick.makeUp.filter(x => pick.days.includes(x)) } : {}, pmu, state.late[kid.id] ? { changeRequest: true } : {}));
       if (!r.ok) throw new Error(r.error);
       if (r.requested) { // after the deadline: a request; what is saved stays until the school approves
         kid.changeReq = { makeUp: (r.makeUp || []).slice(), days: r.days.slice(), noBus: r.noBus.slice(), awayFrom: r.awayFrom || '', awayTo: r.awayTo || '', note: r.note || '', at: r.requestedAt || '' };
@@ -851,7 +878,7 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
       for (const v of rest) { // the later months: their course was written with the first month, so only days, 一時帰国 and the note
         const away = awayIn(pick, v.m);
         const rr = await call(Object.assign({ action: 'save_calendar', idToken: liff.getIDToken(), month: v.m, studentId: kid.id, days: v.days, noBus: v.noBus,
-          awayFrom: away ? pick.awayFrom : '', awayTo: away ? pick.awayTo : '', note: pick.note.trim() }, v.makeUp.length ? { makeUp: v.makeUp } : {}));
+          awayFrom: away ? pick.awayFrom : '', awayTo: away ? pick.awayTo : '', note: pick.note.trim() }, v.makeUp.length ? { makeUp: v.makeUp } : {}, pmu));
         if (!rr.ok) { const m = ERR[String(rr.error)] || ['送信できませんでした。', 'ส่งไม่สำเร็จ'];
           $('cfMsg').innerHTML = tx(monthJa(v.m) + '：' + m[0] + '（それより前の月は送信済みです。もう一度「まとめて送信する」を押してください）', monthTh(v.m) + ': ' + m[1] + ' (เดือนก่อนหน้าส่งแล้ว กด「ส่งทั้งหมด」อีกครั้ง)');
           kid.periodFrom = ''; $('send').disabled = false; return; }
