@@ -101,8 +101,8 @@ header.app h1{margin:0;font-size:18px;line-height:1.3}header.app p{margin:0;font
   const BACKENDS = { gas: GAS_URL, xs: 'https://yume-terasu.com/yume_bus/api.php' };
   const BACKEND = 'xs';
   const backend = () => { const b = new URLSearchParams(location.search).get('b'); return b === 'xs' || b === 'gas' ? b : BACKEND; };
-  // Registration follows the bus system: on Apps Script until step 2+3 is switched (REGISTER_ON = 'xs' then). ?b= moves everything.
-  const REGISTER_ON = 'gas';
+  // Registration follows the bus system: on Xserver since step 2+3 was switched (2026-12-24). ?b= moves everything.
+  const REGISTER_ON = 'xs';
   const GOOGLE_ONLY = ['link_code', 'register_child', 'link_state'];
   const SERVER_KEY = 'yume_server';
   const serverAt = () => { try { const v = localStorage.getItem(SERVER_KEY); return v === 'xs' || v === 'gas' ? v : ''; } catch (_) { return ''; } };

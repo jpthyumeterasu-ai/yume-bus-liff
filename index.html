@@ -283,7 +283,7 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   // Step 2+3 (BIG 12/23): the bus system moves to the school's own server (Xserver). BACKEND is the default; ?b=xs or ?b=gas picks
   // one (testing before the switch, or going back). Only these two fixed addresses: the LINE token goes nowhere else.
   const BACKENDS = { gas: GAS_URL, xs: 'https://yume-terasu.com/yume_bus/api.php' };
-  const BACKEND = 'gas';
+  const BACKEND = 'xs'; // switched 2026-12-24 15:33 (goLiveXserverStep2)
   // A server that no longer has the bus system says where it went (moved_to_xs / moved_to_gas): asked once there, then remembered.
   const SERVER_KEY = 'yume_server';
   const serverAt = () => { try { const v = localStorage.getItem(SERVER_KEY); return v === 'xs' || v === 'gas' ? v : ''; } catch (_) { return ''; } };
