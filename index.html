@@ -294,7 +294,10 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
       location.replace(url.toString());
     } catch (_) { /* the form works with whatever copy is open */ }
   })();
-  const CALENDAR_URL = 'https://liff.line.me/2012979811-ISuBIZVC/calendar.html';
+  // BIG 12/25: ユメカレンダー gets a LIFF app of its own (opens straight away). Until its ID is filled in, the old way:
+  // this LIFF app with /calendar.html, which opens this page first and passes on (liff.state).
+  const CAL_LIFF_ID = '';
+  const CALENDAR_URL = CAL_LIFF_ID ? 'https://liff.line.me/' + CAL_LIFF_ID : 'https://liff.line.me/2012979811-ISuBIZVC/calendar.html';
   const LIFF_ID = '2012979811-ISuBIZVC';
   const GAS_URL = 'https://script.google.com/macros/s/AKfycbyysY_gKhsWevbG3shgGnT1L5olb2lfBZJ9hReTjM2RvI_feVSd-QtUiDv4PJ9I6jjnOQ/exec';
   // Step 2+3 (BIG 12/23): the bus system moves to the school's own server (Xserver). BACKEND is the default; ?b=xs or ?b=gas picks
@@ -1011,10 +1014,15 @@ a.tel{border:1.5px solid var(--ink);color:var(--ink)}
   async function main() {
     if (goingElsewhere()) {
       show('loading', true);
-      try { liffReady = loadLiff().then(() => liff.init({ liffId: LIFF_ID })); await liffReady; } catch (e) { console.error(e); }
+      // The calendar then starts with this LIFF app's ID (not its own), and with ?t=1 shows how long this part took.
+      const t = [['開始', performance.timeOrigin]];
+      const keep = () => { try { sessionStorage.setItem('yume_via_bus', String(Date.now())); sessionStorage.setItem('yume_t', JSON.stringify(t)); } catch (_) { /* no storage */ } };
+      keep();
+      try { liffReady = loadLiff().then(() => { t.push(['LINE SDK', performance.timeOrigin + performance.now()]); keep(); return liff.init({ liffId: LIFF_ID }); }); await liffReady; } catch (e) { console.error(e); }
       return;
     }
     const cached = readCache();
+    try { document.querySelectorAll('a.cal-link').forEach(a => { a.href = CALENDAR_URL; }); } catch (_) { /* the link keeps its old address */ }
     let drawn = false;
     if (cached) {
       try { renderForm(Object.assign({}, cached, { today: todayBangkok() })); drawn = true; } catch (_) { drawn = false; }
